@@ -32,8 +32,10 @@ are the files the browser runs. One Cloudflare Worker in `worker/` serves them a
 `/api` with show data, so the app runs under wrangler rather than a file server.
 
 - **Alpine provides the reactivity**, pinned to an exact version from esm.sh.
-- **One page and no router.** `public/index.html` contains every view and `public/shelf.js` is
-  the component behind it. A tab is a value, not an address.
+- **One page, and the hash is the route.** `public/index.html` contains every view and
+  `public/shelf.js` is the component behind it. A tab is `/#/discover` and an open show is
+  `/#/show/1399`, so Back closes a show and returns to the tab before. The server and the
+  service worker see `/` for each of them.
 - **Show data comes from TMDB and is never stored.** Only the watch progress is kept, so every
   load asks TMDB what a show is. This is why the service worker below matters.
 - **The watch progress is stored in `localStorage`**, with export and import beneath the shelf.

@@ -58,6 +58,16 @@ const ago = (days) => {
   return `${days} days ago`;
 };
 
+// The address says which shelf is on the page, or which show is open: `#/discover`,
+// `#/show/1399`. An address that says neither is the first shelf.
+const TABS = [...STATES.map((state) => state.key), "discover"];
+
+const placeOf = (hash) => {
+  const [, first, second] = hash.split("/");
+  if (first === "show" && /^\d+$/.test(second ?? "")) return { show: Number(second) };
+  return { tab: TABS.includes(first) ? first : TABS[0] };
+};
+
 // A shelf reads a show the way a poster does: a picture, a count, and one line that says what
 // happens next. Everything else waits for the sheet.
 const shelf = () => ({
@@ -98,11 +108,52 @@ const shelf = () => ({
     );
   },
 
-  // Suggestions cost a request for every show you watch, so nothing is asked until the tab is
-  // opened. A suggestion opens the same sheet a shelved show does.
+  // A tab and a show are each an entry in the history of the browser, so Back goes to the one
+  // before. The entry records that the app made it.
+  visit(hash) {
+    if (hash === location.hash) return;
+    history.pushState({ pushed: true }, "", hash);
+    this.arrive();
+  },
+
   go(where) {
-    this.tab = where;
-    if (where === "discover") this.$store.recommended.load(this.$store.library.shows);
+    if (where !== this.tab) this.visit(`#/${where}`);
+  },
+
+  // Draw what the address says. An open show keeps the shelf behind it.
+  //
+  // Suggestions cost a request for every show you watch, so nothing is asked until the tab is
+  // opened.
+  async arrive() {
+    const place = placeOf(location.hash);
+    this.open = null;
+    this.preview = null;
+    this.unfolded = [];
+    this.catchUp = null;
+
+    if (place.tab) {
+      this.tab = place.tab;
+      if (place.tab === "discover") this.$store.recommended.load(this.$store.library.shows);
+      this.reveal();
+      return;
+    }
+
+    // The reader can leave while a request is out, so each answer is used only when the
+    // address still says this show.
+    const here = () => placeOf(location.hash).show === place.show;
+
+    // Until the library is ready, a tracked show is an id with no seasons.
+    await this.$store.library.ready;
+    if (!here()) return;
+    if (this.$store.library.shows[place.show]) {
+      this.open = place.show;
+      this.unfolded = this.opening(place.show);
+      return;
+    }
+
+    // A show that is not tracked: a search result, or a suggestion.
+    const record = await fetchRecord(place.show, null);
+    if (here()) this.preview = record;
   },
   get show() {
     return this.preview ?? (this.open ? this.$store.library.shows[this.open] : null);
@@ -306,12 +357,9 @@ const shelf = () => ({
 
   // The search is hidden, not thrown away: ⌘K brings back what was found, so looking at one
   // result does not cost the others.
-  async look(id) {
+  look(id) {
     this.finding = false;
-    this.unfolded = [];
-    this.catchUp = null;
-    this.open = null;
-    this.preview = await fetchRecord(id, null);
+    this.visit(`#/show/${id}`);
   },
 
   // The tracked record replaces the previewed one before the preview goes, or the sheet has
@@ -346,11 +394,13 @@ const shelf = () => ({
   shut() {
     if (this.joining) return (this.joining = false);
     if (this.finding) return (this.finding = false);
-    this.open = null;
-    this.preview = null;
-    this.unfolded = [];
-    this.catchUp = null;
-    this.reveal();
+    if (placeOf(location.hash).tab) return;
+
+    // A show the app opened closes by going back to the entry before it. A show opened from
+    // its address has no entry of the app before it, so its entry becomes the shelf.
+    if (history.state?.pushed) return history.back();
+    history.replaceState(null, "", `#/${this.tab}`);
+    this.arrive();
   },
 
   // The season with the next episode to watch starts unfolded, but it is unfolded like any
@@ -359,12 +409,6 @@ const shelf = () => ({
   opening(id) {
     const show = this.$store.library.shows[id];
     return [show && nextUnwatched(show)?.season].filter(Boolean);
-  },
-
-  look_at(id) {
-    this.open = id;
-    this.catchUp = null;
-    this.unfolded = this.opening(id);
   },
 
   // Three answers, and the third one is to have no answer: no attribute and no stored key,
@@ -406,6 +450,10 @@ const shelf = () => ({
     addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") look();
     });
+    // Back, Forward and an address the reader types each change the hash.
+    addEventListener("hashchange", () => this.arrive());
+    this.arrive();
+
     addEventListener("keydown", (event) => {
       if (event.key === "Escape") this.shut();
       if ((event.metaKey || event.ctrlKey) && event.key === "k") {
