@@ -294,7 +294,7 @@
           >
             <button
               class="open"
-              @click="tab === 'discover' ? look(show.id) : look_at(show.id)"
+              @click="look(show.id)"
             >
             <span class="art" :style="`--hue:${hue(show)}`">
               <span class="stand" x-text="initials(show)"></span>
@@ -540,7 +540,7 @@
               <button
                 class="btn bad"
                 x-show="show.dropped"
-                @click="$store.library.remove(show.id); open = null"
+                @click="$store.library.remove(show.id); shut()"
               >
                 Remove permanently
               </button>
