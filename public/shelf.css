@@ -511,10 +511,14 @@ footer input { font: inherit; font-size: 0.85rem; padding: 0.3rem 0.45rem;
   /* The last tab fades out at the edge rather than being cut off, so a clipped word reads as
      more to scroll to instead of as a mistake. */
   .tabs {
-    flex-wrap: nowrap; overflow-x: auto; gap: 1.05rem; padding-bottom: 0.5rem;
+    --fade: 2.5rem; --gap: 1.05rem;
+    flex-wrap: nowrap; overflow-x: auto; gap: var(--gap); padding-bottom: 0.5rem;
     scrollbar-width: none; -ms-overflow-style: none;
-    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - var(--fade)), transparent);
   }
+  /* An empty item as wide as the fade, less the gap before it. The strip scrolls this item
+     under the fade, so the last tab stops clear of it. */
+  .tabs::after { content: ""; flex: none; width: calc(var(--fade) - var(--gap)); }
   .tabs::-webkit-scrollbar { display: none; }
   .tabs button { white-space: nowrap; }
 }
