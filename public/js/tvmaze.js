@@ -5,10 +5,22 @@ import { imdbIdOf } from "./tmdb.js";
 // of TVmaze do: each special is significant or insignificant.
 const BASE = "/api/tvmaze";
 
+// TVmaze refuses a call when too many arrive in a short time, and a library asks about all of
+// its shows at once. A refused call is made again after a wait, and the wait doubles each
+// time: about 1, 2, 4, 8 and 16 seconds. Part of each wait is random, so the shows of a library
+// do not all ask again at the same moment.
+const RETRIES = 5;
+const REFUSED = 429;
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 const get = async (path, params) => {
-  const response = await fetch(`${BASE}${path}?${new URLSearchParams(params)}`);
-  if (!response.ok) throw new Error("tvmaze-error-" + response.status);
-  return response.json();
+  for (let attempt = 0; ; attempt += 1) {
+    const response = await fetch(`${BASE}${path}?${new URLSearchParams(params)}`);
+    if (response.ok) return response.json();
+    if (response.status !== REFUSED || attempt === RETRIES)
+      throw new Error("tvmaze-error-" + response.status);
+    await pause((0.5 + Math.random() / 2) * 1000 * 2 ** attempt);
+  }
 };
 
 // Two databases do not punctuate a title the same way, so letters and digits are compared.

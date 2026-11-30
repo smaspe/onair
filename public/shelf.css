@@ -369,6 +369,15 @@ main { padding: 1.6rem 0 4rem; }
 /* The specials of a season and its extras each fold under a label of their own. */
 .aside > summary { cursor: pointer; list-style: none; padding: 0.8rem 0.3rem 0.25rem; }
 .aside > summary::-webkit-details-marker { display: none; }
+
+/* A fold shows its state: the mark points right when it is shut and down when it is open. */
+.season > summary::before, .aside > summary::before {
+  content: "›"; display: inline-block; width: 0.9rem; text-align: center;
+  color: var(--mute); transition: transform 0.15s;
+}
+.season[open] > summary::before, .aside[open] > summary::before { transform: rotate(90deg); }
+/* The mark and the name stay together at the left, and the tally stays at the right. */
+.season > summary > :first-child { margin-right: auto; }
 .epi {
   display: grid; grid-template-columns: 1.2rem 1.6rem 1fr auto; align-items: baseline;
   gap: 0.55rem; width: 100%; padding: 0.3rem 0.3rem; border-radius: 4px;
@@ -429,6 +438,12 @@ footer {
 footer input { font: inherit; font-size: 0.85rem; padding: 0.3rem 0.45rem;
   border: 1px solid var(--rule); border-radius: 6px; background: var(--panel);
   color: var(--ink); width: 9rem; }
+/* An option that is on or off is a checkbox, so its state is the tick. */
+.check { cursor: pointer; }
+.check input {
+  width: auto; padding: 0; margin: 0 0.35rem 0 0; vertical-align: -0.1em;
+  accent-color: var(--accent);
+}
 
 /* Three joined buttons, so the theme in force is the one that looks pressed. */
 .lamps {

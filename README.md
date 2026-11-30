@@ -23,10 +23,12 @@ pressing it again clears it. Nothing else is touched: you can skip an episode, c
 later, and watch a series in whatever order it reached you. When you mark one while earlier
 episodes are unmarked, the sheet offers to mark those too.
 
-A special is listed at the end of the season it aired after. It can be marked, and it does not
-count as an episode left to watch. Bloopers, interviews and other extras are folded under the
-specials, for a show that TVmaze knows. **Hide extras**, under the shelf, removes them from
-every sheet.
+A special is listed at the end of the season it aired after, and it counts as an episode left
+to watch: a show with an unwatched special stays in **Available**. The tally of a season shows
+its specials beside its episodes: `6+1` is six episodes and one special.
+
+Bloopers, interviews and other extras are left out, for a show that TVmaze knows. **Show
+extras**, under the shelf, lists them in a fold under the specials.
 
 It works with no account, and it works with no network.
 

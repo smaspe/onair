@@ -42,7 +42,8 @@ each special a `type`, `significant_special` or `insignificant_special`. Its API
 does not describe the two values. The data does: for Ghosts, the four Christmas episodes are
 significant and the Comic Relief sketch is not.
 
-The sheet asks TVmaze when a show is opened, and never for the shelf:
+A significant special counts as an episode left to watch, so the shelf needs the answer for
+every tracked show. The library asks TVmaze after each show is on the shelf:
 
 1. `/tv/{id}/external_ids` gives the IMDb id of the show.
 2. `/tvmaze/lookup/shows?imdb=…` gives the TVmaze show.
@@ -50,11 +51,17 @@ The sheet asks TVmaze when a show is opened, and never for the shelf:
 
 The two databases number specials differently, so a TVmaze special is matched to a TMDB one by
 air date. When TMDB lists several specials on that date, the one with the same title is the
-match. A special with no match is an extra, and the sheet folds the extras of a season.
+match. A special with no match is an extra. The sheet lists the extras of a season only when
+the reader asks for them, and an extra counts nowhere.
 
-TVmaze allows 20 calls every 10 seconds from one address. A sheet costs two, a shelf costs
-none, and the answers are cached like any other. When TVmaze does not know the show or does
-not answer, every special is listed and nothing is folded.
+TVmaze allows 20 calls every 10 seconds from one address. A show costs two, and the answers
+are cached like any other, so a library asks for all of its shows at once only when no copy
+is held. The shelf does not wait for any of them.
+
+A call that TVmaze refuses with a 429 is made again, up to five times, after a wait that
+doubles each time and is partly random. A show whose calls all fail keeps the answer it has,
+and the next load asks again. When TVmaze does not know the show, every special is listed and
+none is counted.
 
 ## TTLs
 

@@ -6,6 +6,7 @@ import {
   saveWaiting,
 } from "./storage.js";
 import { episodesOf, fetchRecord } from "./tmdb.js";
+import { significantSpecials } from "./tvmaze.js";
 import { bury, follow, onSession, pull, push, watchedOf } from "./sync.js";
 import {
   episodesWatched,
@@ -131,6 +132,15 @@ export const library = {
   async add(id) {
     this.shows[id] = await fetchRecord(id, null);
     this.save(this.shows[id]);
+    this.sift(this.shows[id]);
+  },
+
+  // Which specials of a show are left to watch is TVmaze's to say. It is asked once the show
+  // is on the shelf, so a show never waits for a second database to appear. When TVmaze does
+  // not answer, the show keeps the answer it has.
+  async sift(show) {
+    const significant = await significantSpecials(show);
+    if (significant) show.significant = significant;
   },
 
   // A backup adds to the shelf. A show the file lists takes what the file says about it, a
@@ -156,6 +166,7 @@ export const library = {
   async reload(id) {
     try {
       this.shows[id] = await fetchRecord(id, this.shows[id]);
+      this.sift(this.shows[id]);
     } catch {
       /* leave the show as it is until the next try */
     }

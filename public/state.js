@@ -10,7 +10,7 @@ import {
 // no date, and a show that is over each ask something different of the watcher.
 export const STATES = [
   { key: "available", label: "Available", said: "aired, and you have not seen it" },
-  { key: "unstarted", label: "Not started", said: "you have watched none of it" },
+  { key: "unstarted", label: "Watch list", said: "you have watched none of it" },
   { key: "comingUp", label: "Coming up", said: "a date for the next one" },
   { key: "caughtUp", label: "Caught up", said: "still running, no date yet" },
   { key: "finished", label: "Finished", said: "the show is over" },

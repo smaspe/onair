@@ -368,13 +368,17 @@
         <button class="btn" @click="$store.library.refresh()">Refresh air dates</button>
 
         <!-- An extra is a special that TVmaze does not call significant. -->
-        <button
-          class="btn"
-          :aria-pressed="extrasHidden"
-          @click="hideExtras(!extrasHidden)"
-          x-text="extrasHidden ? 'Show extras' : 'Hide extras'"
+        <label
+          class="btn check"
           title="Bloopers, interviews and clips, listed under the specials of a season"
-        ></button>
+        >
+          <input
+            type="checkbox"
+            :checked="extrasShown"
+            @change="showExtras($event.target.checked)"
+          />
+          Show extras
+        </label>
       </footer>
     </div>
 
@@ -499,7 +503,7 @@
             <template x-for="season in seasonsOf(show)" :key="season.number">
               <details
                 class="season"
-                :class="{ seen: season.watched >= season.episodeCount }"
+                :class="{ seen: season.watched >= season.count }"
                 :open="unfolded.includes(season.number)"
                 @toggle="fold(show, season.number, $event.target.open)"
               >
@@ -507,7 +511,7 @@
                   <span x-text="season.number ? `Season ${season.number}` : 'Specials'"></span>
                   <span
                     class="caps count"
-                    x-text="season.watched >= season.episodeCount ? `✓ ${season.episodeCount}` : `${season.watched}/${season.episodeCount}`"
+                    x-text="season.watched >= season.count ? `✓ ${season.total}` : `${season.watched}/${season.total}`"
                   ></span>
                 </summary>
                 <div class="eps">
