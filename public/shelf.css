@@ -423,6 +423,9 @@ footer {
   border-top: 1px solid var(--rule); padding: 1.1rem 0 2.4rem; color: var(--mute);
   font-size: 0.84rem; display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;
 }
+/* The credit takes the room the buttons leave, and a row of its own when there is none. */
+.credit { margin: 0; min-width: min(100%, 18rem); font-size: 0.76rem; line-height: 1.5; }
+.credit a { color: inherit; text-decoration: underline; }
 footer input { font: inherit; font-size: 0.85rem; padding: 0.3rem 0.45rem;
   border: 1px solid var(--rule); border-radius: 6px; background: var(--panel);
   color: var(--ink); width: 9rem; }

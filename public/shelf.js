@@ -88,6 +88,8 @@ const shelf = () => ({
   // The specials of the open show that TVmaze calls significant, as the episode numbers TMDB
   // gives them. Null until TVmaze answers, and for a show it cannot answer for.
   significant: null,
+  // Whether a sheet leaves out the extras of a show. A choice this reader made, and it is kept.
+  extrasHidden: false,
   query: "",
   results: [],
   note: "",
@@ -294,9 +296,11 @@ const shelf = () => ({
         (special) => homeOf(special) === number && !isExtra(special),
       );
     const extrasOf = (number) =>
-      (show.specials ?? []).filter(
-        (special) => homeOf(special) === number && isExtra(special),
-      );
+      this.extrasHidden
+        ? []
+        : (show.specials ?? []).filter(
+            (special) => homeOf(special) === number && isExtra(special),
+          );
     const asides = (lists) => lists.filter((list) => list.rows.length);
 
     const seasons = show.seasons.map((season) => ({
@@ -486,12 +490,27 @@ const shelf = () => ({
     }
   },
 
+  hideExtras(hidden) {
+    this.extrasHidden = hidden;
+    try {
+      if (hidden) localStorage.setItem("onair.extras", "hidden");
+      else localStorage.removeItem("onair.extras");
+    } catch {
+      /* the choice holds for this page either way */
+    }
+  },
+
   // The page is drawn from the copy the worker held, so a page that has been deployed since is
   // already on screen by the time the worker finds out. Starting again is the reader's to make.
   renewed: false,
 
   init() {
     this.theme = document.documentElement.dataset.theme || "";
+    try {
+      this.extrasHidden = localStorage.getItem("onair.extras") === "hidden";
+    } catch {
+      /* a browser that refuses storage shows the extras, which is the default */
+    }
     navigator.serviceWorker?.addEventListener("message", (event) => {
       if (event.data?.onair === "renewed") this.renewed = true;
     });

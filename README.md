@@ -25,7 +25,8 @@ episodes are unmarked, the sheet offers to mark those too.
 
 A special is listed at the end of the season it aired after. It can be marked, and it does not
 count as an episode left to watch. Bloopers, interviews and other extras are folded under the
-specials, for a show that TVmaze knows.
+specials, for a show that TVmaze knows. **Hide extras**, under the shelf, removes them from
+every sheet.
 
 It works with no account, and it works with no network.
 
