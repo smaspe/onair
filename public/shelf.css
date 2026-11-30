@@ -366,8 +366,9 @@ main { padding: 1.6rem 0 4rem; }
 /* So is an episode. What is left to watch is what should carry the weight. */
 .epi.seen .nm, .epi.seen .no, .epi.seen .dt { color: var(--mute); opacity: 0.62; }
 .eps { margin-top: 0.4rem; }
-/* The label between the episodes of a season and its specials. */
-.eps .caps { padding: 0.8rem 0.3rem 0.25rem; }
+/* The specials of a season and its extras each fold under a label of their own. */
+.aside > summary { cursor: pointer; list-style: none; padding: 0.8rem 0.3rem 0.25rem; }
+.aside > summary::-webkit-details-marker { display: none; }
 .epi {
   display: grid; grid-template-columns: 1.2rem 1.6rem 1fr auto; align-items: baseline;
   gap: 0.55rem; width: 100%; padding: 0.3rem 0.3rem; border-radius: 4px;

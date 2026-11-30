@@ -5,7 +5,7 @@ Start here.
 ONAIR is a static page with two services behind it:
 
 - **The client** renders everything and stores the watch data.
-- **A Cloudflare Worker** serves the page and reads TMDB on its behalf.
+- **A Cloudflare Worker** serves the page and reads TMDB and TVmaze on its behalf.
 - **Supabase** authenticates users and stores the watch data of those who sign in.
 
 ```mermaid
@@ -15,12 +15,14 @@ flowchart LR
   sw["Service worker<br/>page, answers, artwork"]
   supabase[("Supabase<br/>auth + Postgres")]
   tmdb["TMDB API"]
+  tvmaze["TVmaze API"]
   images["image.tmdb.org"]
 
   browser --> sw
   sw -->|"the page itself"| worker
   sw -->|"show data"| worker
   worker -->|"on a cache miss"| tmdb
+  worker -->|"which specials are significant"| tvmaze
   browser -->|"watch data (signed in only)"| supabase
   sw -->|"posters"| images
 ```
@@ -46,7 +48,7 @@ and clears nothing.
 | | |
 | --- | --- |
 | [hosting.md](hosting.md) | One Worker for the page and the API, and the caching tiers |
-| [show-data.md](show-data.md) | TMDB, the proxy, the abuse limits, the licence |
+| [show-data.md](show-data.md) | TMDB, TVmaze, the proxy, the abuse limits, the licences |
 | [user-data.md](user-data.md) | Anonymous and signed in, the schema, the merge rules |
 | [offline.md](offline.md) | Reading with no network, and writes that have not been sent |
 | [episode-order.md](episode-order.md) | A note: the order of a series depends on who showed it |

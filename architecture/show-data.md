@@ -1,7 +1,8 @@
 # Show data
 
 Everything about a show — its name, its seasons, its episodes and their air dates — comes
-from TMDB. None of it is stored. Only the watch progress is.
+from TMDB. One fact comes from TVmaze: which specials of a show are significant. None of it is
+stored. Only the watch progress is.
 
 ## Why a proxy
 
@@ -15,7 +16,8 @@ the mode the app promises. The endpoint is public. These limits keep it from bec
 general purpose TMDB mirror:
 
 - **A fixed list of endpoints.** `/tv/{id}`, `/tv/{id}/season/{n}`, `/search/tv`,
-  `/tv/{id}/recommendations`, `/genre/tv/list`. Nothing else is forwarded.
+  `/tv/{id}/recommendations`, `/genre/tv/list`, `/tv/{id}/external_ids`, and two TVmaze paths
+  under `/tvmaze`: `/lookup/shows` and `/shows/{id}/episodes`. Nothing else is forwarded.
 - **Validated input.** Numeric ids, season numbers in range, a length cap on the query.
 - **Whole responses.** The body is forwarded as it arrives; `js/tmdb.js` already shapes it,
   and doing that twice would put the same knowledge in two places. Trimming to the fields the
@@ -31,6 +33,28 @@ not leak a credential.
 
 **Posters bypass the Worker.** `image.tmdb.org` needs no key and serves the bulk of the bytes,
 so the client links to it directly.
+
+## Specials and extras
+
+TMDB lists every special of a show under season 0: a Christmas episode, a blooper reel and a
+one-minute clip are all entries of the same kind, and no field tells them apart. TVmaze gives
+each special a `type`, `significant_special` or `insignificant_special`. Its API reference
+does not describe the two values. The data does: for Ghosts, the four Christmas episodes are
+significant and the Comic Relief sketch is not.
+
+The sheet asks TVmaze when a show is opened, and never for the shelf:
+
+1. `/tv/{id}/external_ids` gives the IMDb id of the show.
+2. `/tvmaze/lookup/shows?imdb=…` gives the TVmaze show.
+3. `/tvmaze/shows/{id}/episodes?specials=1` gives its episodes, each with a `type`.
+
+The two databases number specials differently, so a TVmaze special is matched to a TMDB one by
+air date. When TMDB lists several specials on that date, the one with the same title is the
+match. A special with no match is an extra, and the sheet folds the extras of a season.
+
+TVmaze allows 20 calls every 10 seconds from one address. A sheet costs two, a shelf costs
+none, and the answers are cached like any other. When TVmaze does not know the show or does
+not answer, every special is listed and nothing is folded.
 
 ## TTLs
 
@@ -52,6 +76,9 @@ links as commercial. There is no small-revenue tier.
 That is a decision for the day the app takes money. TheTVDB is free below $50,000 of annual
 revenue and $1,000 a year above it; TVmaze publishes its data under CC BY-SA, which permits
 commercial use with attribution and cannot be withdrawn the way a permission can.
+
+The TVmaze data that the app reads today is under CC BY-SA 4.0, and the credit is in the
+README.
 
 The proxy is the seam that makes a change of provider a small job. What is not small is the
 show id: it is the key of every stored row. `imdb_id` rides along in the schema for exactly

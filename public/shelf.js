@@ -5,6 +5,7 @@ import { account } from "./js/account.js";
 import { recommended } from "./js/recommended.js";
 import { transfer } from "./js/transfer.js";
 import { fetchRecord, imageAt, searchTv } from "./js/tmdb.js";
+import { significantSpecials } from "./js/tvmaze.js";
 import {
   SPECIALS,
   episodesBehind,
@@ -84,6 +85,9 @@ const shelf = () => ({
   // Which seasons the reader has opened. Held here, not on the <details>, because the element
   // is rebuilt when its episodes arrive and would otherwise shut itself.
   unfolded: [],
+  // The specials of the open show that TVmaze calls significant, as the episode numbers TMDB
+  // gives them. Null until TVmaze answers, and for a show it cannot answer for.
+  significant: null,
   query: "",
   results: [],
   note: "",
@@ -130,6 +134,7 @@ const shelf = () => ({
     this.open = null;
     this.preview = null;
     this.unfolded = [];
+    this.significant = null;
     this.catchUp = null;
 
     if (place.tab) {
@@ -149,12 +154,16 @@ const shelf = () => ({
     if (this.$store.library.shows[place.show]) {
       this.open = place.show;
       this.unfolded = this.opening(place.show);
-      return;
+    } else {
+      // A show that is not tracked: a search result, or a suggestion.
+      const record = await fetchRecord(place.show, null);
+      if (!here()) return;
+      this.preview = record;
     }
 
-    // A show that is not tracked: a search result, or a suggestion.
-    const record = await fetchRecord(place.show, null);
-    if (here()) this.preview = record;
+    // The sheet is drawn before TVmaze is asked, so a slow answer does not hold it back.
+    const significant = await significantSpecials(this.show);
+    if (here()) this.significant = significant;
   },
   get show() {
     return this.preview ?? (this.open ? this.$store.library.shows[this.open] : null);
@@ -270,33 +279,48 @@ const shelf = () => ({
   // TMDB does not say which season a special belongs to. Its air date does: a special is listed
   // with the last season that began on or before that day. A special with no such season is
   // listed in a section of its own, after the seasons.
+  //
+  // A special that TVmaze does not call significant is an extra, and the extras of a season
+  // start folded. Until TVmaze answers, every special is listed as significant.
   seasonsOf(show) {
     const homeOf = (special) =>
       show.seasons.findLast(
         (season) => season.airDate && season.airDate <= special.airDate,
       )?.number ?? SPECIALS;
+    const isExtra = (special) =>
+      !!this.significant && !this.significant.includes(special.episode);
     const specialsOf = (number) =>
-      (show.specials ?? []).filter((special) => homeOf(special) === number);
+      (show.specials ?? []).filter(
+        (special) => homeOf(special) === number && !isExtra(special),
+      );
+    const extrasOf = (number) =>
+      (show.specials ?? []).filter(
+        (special) => homeOf(special) === number && isExtra(special),
+      );
+    const asides = (lists) => lists.filter((list) => list.rows.length);
 
     const seasons = show.seasons.map((season) => ({
       ...season,
       episodes: (show.episodes ?? []).filter((e) => e.season === season.number),
-      specials: specialsOf(season.number),
+      asides: asides([
+        { label: "Specials", rows: specialsOf(season.number), open: true },
+        { label: "Extras", rows: extrasOf(season.number), open: false },
+      ]),
       watched: seen(show, season.number).filter(
         (episode) => episode <= season.episodeCount,
       ).length,
     }));
 
-    const unplaced = specialsOf(SPECIALS);
-    if (!unplaced.length) return seasons;
+    const [specials, extras] = [specialsOf(SPECIALS), extrasOf(SPECIALS)];
+    if (!specials.length && !extras.length) return seasons;
     return [
       ...seasons,
       {
         number: SPECIALS,
-        episodeCount: unplaced.length,
-        episodes: unplaced,
-        specials: [],
-        watched: unplaced.filter((special) =>
+        episodeCount: specials.length + extras.length,
+        episodes: specials,
+        asides: asides([{ label: "Extras", rows: extras, open: false }]),
+        watched: [...specials, ...extras].filter((special) =>
           isWatched(show, SPECIALS, special.episode),
         ).length,
       },

@@ -58,6 +58,7 @@
     <link rel="preconnect" href="https://esm.sh" crossorigin />
     <link rel="modulepreload" href="js/library.js" />
     <link rel="modulepreload" href="js/tmdb.js" />
+    <link rel="modulepreload" href="js/tvmaze.js" />
     <link rel="modulepreload" href="js/storage.js" />
     <link rel="modulepreload" href="js/model/progress.js" />
     <link rel="modulepreload" href="./state.js" />
@@ -488,37 +489,56 @@
                   ></span>
                 </summary>
                 <div class="eps">
-                  <template x-if="!season.episodes.length">
+                  <template x-if="!season.episodes.length && season.number">
                     <p class="none" style="padding: 0.8rem 0; font-size: 0.85rem">
                       Loading episodes…
                     </p>
                   </template>
-                  <!-- The episodes of the season, then the specials that aired after it began. A
-                   special is marked under its own season number, which is not this one. -->
-                  <template
-                    x-for="list in [{ rows: season.episodes }, { label: 'Specials', rows: season.specials }]"
-                  >
-                    <div>
-                      <template x-if="list.label && list.rows.length">
-                        <div class="caps" x-text="list.label"></div>
-                      </template>
-                      <template x-for="episode in list.rows" :key="episode.episode">
+                  <template x-for="episode in season.episodes" :key="episode.episode">
+                    <button
+                      class="epi"
+                      :class="{ seen: tracked && isWatched(show, season.number, episode.episode) }"
+                      :disabled="!tracked || episode.airDate > today()"
+                      @click="tap(show, season.number, episode.episode)"
+                    >
+                      <span
+                        class="tick"
+                        x-text="tracked && isWatched(show, season.number, episode.episode) ? '✓' : ''"
+                      ></span>
+                      <span class="no" x-text="episode.episode"></span>
+                      <span class="nm" x-text="episode.title"></span>
+                      <span class="dt" x-text="aired(episode.airDate)"></span>
+                    </button>
+                  </template>
+
+                  <!-- The specials that aired after the season began, then its extras. Each row is
+                   marked under the season number of the special, which is not this season.
+
+                   `open` is set once, when the element is made. A bound attribute is set again
+                   on every mark, and that shuts the extras under the reader. -->
+                  <template x-for="list in season.asides" :key="list.label">
+                    <details class="aside" x-init="$el.open = list.open">
+                      <summary
+                        class="caps"
+                        x-text="`${list.label} · ${list.rows.length}`"
+                      ></summary>
+                      <template x-for="special in list.rows" :key="special.episode">
                         <button
                           class="epi"
-                          :class="{ seen: tracked && isWatched(show, episode.season, episode.episode) }"
-                          :disabled="!tracked || episode.airDate > today()"
-                          @click="tap(show, episode.season, episode.episode)"
+                          :class="{ seen: tracked && isWatched(show, special.season, special.episode) }"
+                          :disabled="!tracked || special.airDate > today()"
+                          @click="tap(show, special.season, special.episode)"
                         >
                           <span
                             class="tick"
-                            x-text="tracked && isWatched(show, episode.season, episode.episode) ? '✓' : ''"
+                            x-text="tracked && isWatched(show, special.season, special.episode) ? '✓' : ''"
                           ></span>
-                          <span class="no" x-text="episode.episode"></span>
-                          <span class="nm" x-text="episode.title"></span>
-                          <span class="dt" x-text="aired(episode.airDate)"></span>
+                          <span class="no" x-text="special.episode"></span>
+                          <span class="nm" x-text="special.title"></span>
+                          <span class="dt" x-text="aired(special.airDate)"></span>
                         </button>
                       </template>
-                    </div>
+                    </details>
                   </template>
                 </div>
               </details>

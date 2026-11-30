@@ -24,7 +24,8 @@ later, and watch a series in whatever order it reached you. When you mark one wh
 episodes are unmarked, the sheet offers to mark those too.
 
 A special is listed at the end of the season it aired after. It can be marked, and it does not
-count as an episode left to watch.
+count as an episode left to watch. Bloopers, interviews and other extras are folded under the
+specials, for a show that TVmaze knows.
 
 It works with no account, and it works with no network.
 
@@ -135,3 +136,6 @@ like and indexes the hosting, the TMDB proxy, the user data and the recommendati
 ## Credits
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+Which specials of a show are significant comes from [TVmaze](https://www.tvmaze.com), under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
