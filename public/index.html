@@ -10,8 +10,16 @@
       content="A television tracker: see which episode you are on, what has aired that you have not seen, and when the next one is due. Works without an account; sign in to sync across devices."
     />
     <link rel="canonical" href="https://onair.smaspe.workers.dev/" />
-    <meta name="theme-color" content="#f4f6f7" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0f1214" media="(prefers-color-scheme: dark)" />
+    <meta
+      name="theme-color"
+      content="#f4f6f7"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#0f1214"
+      media="(prefers-color-scheme: dark)"
+    />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="ONAIR" />
@@ -23,7 +31,10 @@
     <meta property="og:url" content="https://onair.smaspe.workers.dev/" />
     <!-- A social card is a raster image everywhere it is shown. og.svg is the source and is
      converted; this names what the conversion writes. -->
-    <meta property="og:image" content="https://onair.smaspe.workers.dev/og.png" />
+    <meta
+      property="og:image"
+      content="https://onair.smaspe.workers.dev/og.png"
+    />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -35,7 +46,9 @@
     <script>
       // Registering is left until the page has loaded, because the page must not wait for it.
       if ("serviceWorker" in navigator)
-        addEventListener("load", () => navigator.serviceWorker.register("sw.js"));
+        addEventListener("load", () =>
+          navigator.serviceWorker.register("sw.js"),
+        );
     </script>
 
     <script>
@@ -76,8 +89,20 @@
         <div class="grow"></div>
         <button class="find" @click="find()" aria-label="Find a show">
           <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-            <circle cx="6.6" cy="6.6" r="4.4" fill="none" stroke="currentColor" stroke-width="1.6" />
-            <path d="M10 10l4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+            <circle
+              cx="6.6"
+              cy="6.6"
+              r="4.4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+            />
+            <path
+              d="M10 10l4 4"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+            />
           </svg>
           <span class="say">Find a show</span>
           <kbd>⌘K</kbd>
@@ -125,10 +150,12 @@
           title="what the shows you watch suggest"
         >
           Discover
-          <span class="n" x-text="$store.recommended.visible.length || ''"></span>
+          <span
+            class="n"
+            x-text="$store.recommended.visible.length || ''"
+          ></span>
         </button>
       </nav>
-
     </header>
 
     <!-- Asking for an account is a whole decision, so it gets the room to explain itself
@@ -138,17 +165,25 @@
     <template x-if="joining">
       <div class="veil" @click.self="joining = false">
         <div class="gate" role="dialog" aria-modal="true" aria-labelledby="why">
-          <button class="shut" @click="joining = false" aria-label="Close">✕</button>
+          <button class="shut" @click="joining = false" aria-label="Close">
+            ✕
+          </button>
 
           <template x-if="$store.account.user">
             <div>
-              <h2 id="why" x-text="waitingHere ? 'Not sent yet' : 'Synced'"></h2>
+              <h2
+                id="why"
+                x-text="waitingHere ? 'Not sent yet' : 'Synced'"
+              ></h2>
               <p class="why"><b x-text="$store.account.user.email"></b></p>
               <p class="wrong" x-show="waitingHere">
-                <span x-text="`${waitingHere} shows`"></span> have changes your other devices do
-                not have. They go up as soon as this browser can reach the table.
+                <span x-text="`${waitingHere} shows`"></span> have changes your
+                other devices do not have. They go up as soon as this browser
+                can reach the table.
               </p>
-              <button class="btn" @click="$store.account.signOut()">Sign out</button>
+              <button class="btn" @click="$store.account.signOut()">
+                Sign out
+              </button>
             </div>
           </template>
 
@@ -180,11 +215,19 @@
                   />
                 </label>
 
-                <p class="wrong" x-show="$store.account.note" x-text="$store.account.note"></p>
+                <p
+                  class="wrong"
+                  x-show="$store.account.note"
+                  x-text="$store.account.note"
+                ></p>
 
                 <div class="two">
                   <button class="btn keep">Sign in</button>
-                  <button class="btn" type="button" @click="$store.account.signUp()">
+                  <button
+                    class="btn"
+                    type="button"
+                    @click="$store.account.signUp()"
+                  >
                     Create an account
                   </button>
                 </div>
@@ -202,7 +245,9 @@
     <div class="renew" x-show="renewed" x-cloak>
       <span>A newer version of ONAIR is ready.</span>
       <button class="btn keep" @click="location.reload()">Reload</button>
-      <button class="btn" @click="renewed = false" aria-label="Dismiss">Later</button>
+      <button class="btn" @click="renewed = false" aria-label="Dismiss">
+        Later
+      </button>
     </div>
 
     <!-- Searching is a way in, not a row on the shelf, so it happens over the page. -->
@@ -231,17 +276,21 @@
                     :src="tile(row)"
                     alt=""
                     @load="$el.classList.add('here')"
-                  x-init="$el.complete && $el.naturalWidth && $el.classList.add('here')"
+                    x-init="$el.complete && $el.naturalWidth && $el.classList.add('here')"
                   />
                 </template>
               </span>
               <span>
                 <b x-text="row.name"></b>
-                <span x-text="`${row.year} · ${row.seasonTotal ?? '?'} seasons`"></span>
+                <span
+                  x-text="`${row.year} · ${row.seasonTotal ?? '?'} seasons`"
+                ></span>
               </span>
               <!-- A result you already track, so that searching for a show twice does not read
                as having never added it. -->
-              <span class="has" x-show="$store.library.shows[row.id]">On your shelf</span>
+              <span class="has" x-show="$store.library.shows[row.id]"
+                >On your shelf</span
+              >
             </button>
           </template>
         </div>
@@ -258,7 +307,10 @@
             <option :value="genre" x-text="genre"></option>
           </template>
         </select>
-        <select x-model.number="$store.recommended.minRating" aria-label="Least rating">
+        <select
+          x-model.number="$store.recommended.minRating"
+          aria-label="Least rating"
+        >
           <option value="0">any rating</option>
           <template x-for="score in [6, 7, 8, 9]" :key="score">
             <option :value="score" x-text="`★ ${score} and up`"></option>
@@ -293,29 +345,39 @@
             :data-show="show.id"
             :class="{ arrived: arrived === show.id }"
           >
-            <button
-              class="open"
-              @click="look(show.id)"
-            >
-            <span class="art" :style="`--hue:${hue(show)}`">
-              <span class="stand" x-text="initials(show)"></span>
-              <template x-if="tile(show)">
-                <img
-                  :src="tile(show)"
-                  :alt="show.name"
-                  loading="lazy"
-                  @load="$el.classList.add('here')"
-                  x-init="$el.complete && $el.naturalWidth && $el.classList.add('here')"
-                />
-              </template>
-              <span class="badge" x-show="behind(show)" x-text="behind(show)"></span>
-              <template x-if="chip(show)">
-                <span class="chip" :class="chip(show).kind" x-text="chip(show).say"></span>
-              </template>
-              <span class="meter"><i :style="`width:${through(show)}%`"></i></span>
-            </span>
+            <button class="open" @click="look(show.id)">
+              <span class="art" :style="`--hue:${hue(show)}`">
+                <span class="stand" x-text="initials(show)"></span>
+                <template x-if="tile(show)">
+                  <img
+                    :src="tile(show)"
+                    :alt="show.name"
+                    loading="lazy"
+                    @load="$el.classList.add('here')"
+                    x-init="$el.complete && $el.naturalWidth && $el.classList.add('here')"
+                  />
+                </template>
+                <span
+                  class="badge"
+                  x-show="behind(show)"
+                  x-text="behind(show)"
+                ></span>
+                <template x-if="chip(show)">
+                  <span
+                    class="chip"
+                    :class="chip(show).kind"
+                    x-text="chip(show).say"
+                  ></span>
+                </template>
+                <span class="meter"
+                  ><i :style="`width:${through(show)}%`"></i
+                ></span>
+              </span>
               <h3 x-text="title(show)"></h3>
-              <p :class="{ reason: tab === 'discover' }" x-text="caption(show)"></p>
+              <p
+                :class="{ reason: tab === 'discover' }"
+                x-text="caption(show)"
+              ></p>
             </button>
           </div>
         </template>
@@ -331,22 +393,25 @@
          asks for the credit and the link. -->
         <p class="credit grow">
           This product uses the
-          <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a> API but
-          is not endorsed or certified by TMDB. Which specials are significant comes from
-          <a href="https://www.tvmaze.com" target="_blank" rel="noopener">TVmaze</a>, under
-          <a
-            href="https://creativecommons.org/licenses/by-sa/4.0/"
-            target="_blank"
-            rel="noopener"
-            >CC BY-SA</a
-          >.
+          <a href="https://www.themoviedb.org" target="_blank" rel="noopener"
+            >TMDB</a
+          >
+          API but is not endorsed or certified by TMDB. It also uses the
+          <a href="https://www.tvmaze.com" target="_blank" rel="noopener"
+            >TVmaze</a
+          >
+          API.
         </p>
 
         <!-- A browser is not the only copy. The file carries the watch data and nothing that
          TMDB can say again. -->
         <span class="moves" x-data="transfer">
           <span class="dim" x-text="note"></span>
-          <button class="btn" @click="save()" title="Write what you watch to a file">
+          <button
+            class="btn"
+            @click="save()"
+            title="Write what you watch to a file"
+          >
             Export
           </button>
           <button
@@ -365,7 +430,9 @@
           />
         </span>
 
-        <button class="btn" @click="$store.library.refresh()">Refresh air dates</button>
+        <button class="btn" @click="$store.library.refresh()">
+          Refresh air dates
+        </button>
 
         <!-- An extra is a special that TVmaze does not call significant. -->
         <label
@@ -409,14 +476,27 @@
             <!-- The network's mark keeps its own colours, so it sits on a plate of its own in
              the far corner rather than on the picture beside the words. -->
             <template x-if="logo(show)">
-              <span class="plate"><img :src="logo(show)" :alt="show.network" /></span>
+              <span class="plate"
+                ><img :src="logo(show)" :alt="show.network"
+              /></span>
             </template>
 
             <div class="lift">
-              <div class="caps" x-text="`${show.network || 'unknown network'} · ${show.tvStatus}`"></div>
+              <div
+                class="caps"
+                x-text="`${show.network || 'unknown network'} · ${show.tvStatus}`"
+              ></div>
               <h2 x-text="title(show)"></h2>
-              <div class="also" x-show="translated(show)" x-text="translated(show)"></div>
-              <div class="tag" x-show="show.tagline" x-text="show.tagline"></div>
+              <div
+                class="also"
+                x-show="translated(show)"
+                x-text="translated(show)"
+              ></div>
+              <div
+                class="tag"
+                x-show="show.tagline"
+                x-text="show.tagline"
+              ></div>
               <div
                 class="sub"
                 x-text="`${show.seasons.length} season${show.seasons.length === 1 ? '' : 's'} · ${show.seasons.reduce((n, s) => n + s.episodeCount, 0)} episodes`"
@@ -428,7 +508,9 @@
             <template x-if="!tracked">
               <div class="offer">
                 <span>Not tracked</span>
-                <button class="btn keep" @click="track()">Track this show</button>
+                <button class="btn keep" @click="track()">
+                  Track this show
+                </button>
               </div>
             </template>
 
@@ -442,12 +524,12 @@
             </template>
 
             <div class="caps" x-show="tracked">Your progress</div>
-            <div class="bar" x-show="tracked"><i :style="`width:${through(show)}%`"></i></div>
+            <div class="bar" x-show="tracked">
+              <i :style="`width:${through(show)}%`"></i>
+            </div>
             <div class="line" x-show="tracked">
               <b x-text="`${through(show)}% watched`"></b>
-              <span
-                x-text="furthest(show)"
-              ></span>
+              <span x-text="furthest(show)"></span>
             </div>
 
             <div class="line" x-show="behind(show)">
@@ -462,20 +544,31 @@
             </div>
             <div class="line" x-show="!behind(show) && !show.upcoming.length">
               <b x-text="$isEnded(show) ? 'The show is over' : 'Caught up'"></b>
-              <span x-text="$isEnded(show) ? 'nothing more is coming' : 'no date announced yet'"></span>
+              <span
+                x-text="$isEnded(show) ? 'nothing more is coming' : 'no date announced yet'"
+              ></span>
             </div>
             <!-- Your rating belongs beside everyone else's, not among the buttons. -->
             <div class="line">
               <b>Rated</b>
               <span class="rated">
-                <span x-text="show.vote ? `★ ${show.vote.toFixed(1)}` : 'unrated'"></span>
+                <span
+                  x-text="show.vote ? `★ ${show.vote.toFixed(1)}` : 'unrated'"
+                ></span>
                 <select
                   aria-label="Your rating"
                   @change="$store.library.rate(show, Number($event.target.value))"
                 >
                   <option value="">your rating…</option>
-                  <template x-for="n in [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]" :key="n">
-                    <option :value="n" :selected="show.rating === n" x-text="`★ ${n}`"></option>
+                  <template
+                    x-for="n in [10, 9, 8, 7, 6, 5, 4, 3, 2, 1]"
+                    :key="n"
+                  >
+                    <option
+                      :value="n"
+                      :selected="show.rating === n"
+                      x-text="`★ ${n}`"
+                    ></option>
                   </template>
                 </select>
               </span>
@@ -484,10 +577,15 @@
             <!-- Season scores come with the show. Season eight is where a series tells on itself. -->
             <template x-if="curve.length > 1">
               <div>
-                <div class="caps" style="margin-top: 1.4rem">Season by season</div>
+                <div class="caps" style="margin-top: 1.4rem">
+                  Season by season
+                </div>
                 <div class="curve">
                   <template x-for="season in curve" :key="season.number">
-                    <div :class="{ here: season.here }" :style="`height:${season.height}%`">
+                    <div
+                      :class="{ here: season.here }"
+                      :style="`height:${season.height}%`"
+                    >
                       <em x-text="season.score.toFixed(1)"></em>
                     </div>
                   </template>
@@ -508,7 +606,9 @@
                 @toggle="fold(show, season.number, $event.target.open)"
               >
                 <summary>
-                  <span x-text="season.number ? `Season ${season.number}` : 'Specials'"></span>
+                  <span
+                    x-text="season.number ? `Season ${season.number}` : 'Specials'"
+                  ></span>
                   <span
                     class="caps count"
                     x-text="season.watched >= season.count ? `✓ ${season.total}` : `${season.watched}/${season.total}`"
@@ -516,11 +616,17 @@
                 </summary>
                 <div class="eps">
                   <template x-if="!season.episodes.length && season.number">
-                    <p class="none" style="padding: 0.8rem 0; font-size: 0.85rem">
+                    <p
+                      class="none"
+                      style="padding: 0.8rem 0; font-size: 0.85rem"
+                    >
                       Loading episodes…
                     </p>
                   </template>
-                  <template x-for="episode in season.episodes" :key="episode.episode">
+                  <template
+                    x-for="episode in season.episodes"
+                    :key="episode.episode"
+                  >
                     <button
                       class="epi"
                       :class="{ seen: tracked && isWatched(show, season.number, episode.episode) }"
@@ -548,7 +654,10 @@
                         class="caps"
                         x-text="`${list.label} · ${list.rows.length}`"
                       ></summary>
-                      <template x-for="special in list.rows" :key="special.episode">
+                      <template
+                        x-for="special in list.rows"
+                        :key="special.episode"
+                      >
                         <button
                           class="epi"
                           :class="{ seen: tracked && isWatched(show, special.season, special.episode) }"
@@ -561,7 +670,10 @@
                           ></span>
                           <span class="no" x-text="special.episode"></span>
                           <span class="nm" x-text="special.title"></span>
-                          <span class="dt" x-text="aired(special.airDate)"></span>
+                          <span
+                            class="dt"
+                            x-text="aired(special.airDate)"
+                          ></span>
                         </button>
                       </template>
                     </details>
