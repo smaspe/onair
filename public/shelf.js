@@ -6,6 +6,7 @@ import { recommended } from "./js/recommended.js";
 import { transfer } from "./js/transfer.js";
 import { fetchRecord, imageAt, searchTv } from "./js/tmdb.js";
 import {
+  SPECIALS,
   episodesBehind,
   episodesWatched,
   isEnded,
@@ -210,9 +211,11 @@ const shelf = () => ({
   aired,
   today,
 
+  // A special is not one of the episodes of the run, so a marked special is not counted here.
   through(show) {
     const all = totalEpisodes(show);
-    return all ? Math.round((episodesWatched(show) / all) * 100) : 0;
+    const watched = episodesWatched(show) - seen(show, SPECIALS).length;
+    return all ? Math.round((watched / all) * 100) : 0;
   },
 
   // The one thing a poster says beyond the picture: what everyone makes of a suggestion, when
@@ -264,23 +267,51 @@ const shelf = () => ({
     return show.network || "still running";
   },
 
+  // TMDB does not say which season a special belongs to. Its air date does: a special is listed
+  // with the last season that began on or before that day. A special with no such season is
+  // listed in a section of its own, after the seasons.
   seasonsOf(show) {
-    return show.seasons.map((season) => ({
+    const homeOf = (special) =>
+      show.seasons.findLast(
+        (season) => season.airDate && season.airDate <= special.airDate,
+      )?.number ?? SPECIALS;
+    const specialsOf = (number) =>
+      (show.specials ?? []).filter((special) => homeOf(special) === number);
+
+    const seasons = show.seasons.map((season) => ({
       ...season,
       episodes: (show.episodes ?? []).filter((e) => e.season === season.number),
+      specials: specialsOf(season.number),
       watched: seen(show, season.number).filter(
         (episode) => episode <= season.episodeCount,
       ).length,
     }));
+
+    const unplaced = specialsOf(SPECIALS);
+    if (!unplaced.length) return seasons;
+    return [
+      ...seasons,
+      {
+        number: SPECIALS,
+        episodeCount: unplaced.length,
+        episodes: unplaced,
+        specials: [],
+        watched: unplaced.filter((special) =>
+          isWatched(show, SPECIALS, special.episode),
+        ).length,
+      },
+    ];
   },
 
   isWatched,
 
+  // The specials arrive with the record, so their section has nothing to ask TMDB for.
   fold(show, number, isOpen) {
     this.unfolded = isOpen
       ? [...new Set([...this.unfolded, number])]
       : this.unfolded.filter((n) => n !== number);
-    if (isOpen && this.tracked) this.$store.library.openSeason(show, number);
+    if (isOpen && this.tracked && number !== SPECIALS)
+      this.$store.library.openSeason(show, number);
   },
 
   // The seasons that carry a score. A fall-off is the thing you want to see before you commit.

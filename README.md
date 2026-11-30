@@ -23,6 +23,9 @@ pressing it again clears it. Nothing else is touched: you can skip an episode, c
 later, and watch a series in whatever order it reached you. When you mark one while earlier
 episodes are unmarked, the sheet offers to mark those too.
 
+A special is listed at the end of the season it aired after. It can be marked, and it does not
+count as an episode left to watch.
+
 It works with no account, and it works with no network.
 
 ## How it works

@@ -1,4 +1,4 @@
-import { lastWatched, nextUnwatched } from "./model/progress.js";
+import { SPECIALS, lastWatched, nextUnwatched } from "./model/progress.js";
 
 // The Worker on this origin holds the TMDB key and forwards these paths. Same origin, so
 // no CORS, and no key ever reaches the browser.
@@ -105,10 +105,19 @@ export const fetchRecord = async (id, existing) => {
     .map((season) => ({
       number: season.season_number,
       episodeCount: season.episode_count,
+      // The day the season began. A special is placed by this date.
+      airDate: season.air_date || "",
       // What everyone made of that season. It arrives with the show, and it is the one
       // number that says whether a series falls off before you commit to it.
       score: season.vote_average || null,
     }));
+
+  // The request starts here and is read at the end, so the seasons do not wait for it.
+  const specials = (details.seasons || []).some(
+    (season) => season.season_number === SPECIALS && season.episode_count > 0,
+  )
+    ? episodesOf(id, SPECIALS)
+    : [];
 
   const watched = existing?.watched ?? {};
   const held = { seasons, watched };
@@ -146,6 +155,7 @@ export const fetchRecord = async (id, existing) => {
     networkLogo: details.networks?.[0]?.logo_path || "",
     tvStatus: details.status || "",
     seasons,
+    specials: await specials,
     episodes,
     last: episodeRef(details.last_episode_to_air),
     upcoming: upcoming.length ? upcoming : [episodeRef(next)].filter(Boolean),
