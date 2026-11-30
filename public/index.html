@@ -327,7 +327,20 @@
     <div class="wrap">
       <!-- Below the shelf, because a backup is something you go looking for. -->
       <footer x-cloak>
-        <div class="grow"></div>
+        <!-- TMDB asks for the first sentence in these words. The licence of the TVmaze data
+         asks for the credit and the link. -->
+        <p class="credit grow">
+          This product uses the
+          <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a> API but
+          is not endorsed or certified by TMDB. Which specials are significant comes from
+          <a href="https://www.tvmaze.com" target="_blank" rel="noopener">TVmaze</a>, under
+          <a
+            href="https://creativecommons.org/licenses/by-sa/4.0/"
+            target="_blank"
+            rel="noopener"
+            >CC BY-SA</a
+          >.
+        </p>
 
         <!-- A browser is not the only copy. The file carries the watch data and nothing that
          TMDB can say again. -->
@@ -353,6 +366,15 @@
         </span>
 
         <button class="btn" @click="$store.library.refresh()">Refresh air dates</button>
+
+        <!-- An extra is a special that TVmaze does not call significant. -->
+        <button
+          class="btn"
+          :aria-pressed="extrasHidden"
+          @click="hideExtras(!extrasHidden)"
+          x-text="extrasHidden ? 'Show extras' : 'Hide extras'"
+          title="Bloopers, interviews and clips, listed under the specials of a season"
+        ></button>
       </footer>
     </div>
 
