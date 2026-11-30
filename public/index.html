@@ -481,7 +481,7 @@
                 @toggle="fold(show, season.number, $event.target.open)"
               >
                 <summary>
-                  <span x-text="`Season ${season.number}`"></span>
+                  <span x-text="season.number ? `Season ${season.number}` : 'Specials'"></span>
                   <span
                     class="caps count"
                     x-text="season.watched >= season.episodeCount ? `✓ ${season.episodeCount}` : `${season.watched}/${season.episodeCount}`"
@@ -493,21 +493,32 @@
                       Loading episodes…
                     </p>
                   </template>
-                  <template x-for="episode in season.episodes" :key="episode.episode">
-                    <button
-                      class="epi"
-                      :class="{ seen: tracked && isWatched(show, season.number, episode.episode) }"
-                      :disabled="!tracked || episode.airDate > today()"
-                      @click="tap(show, season.number, episode.episode)"
-                    >
-                      <span
-                        class="tick"
-                        x-text="tracked && isWatched(show, season.number, episode.episode) ? '✓' : ''"
-                      ></span>
-                      <span class="no" x-text="episode.episode"></span>
-                      <span class="nm" x-text="episode.title"></span>
-                      <span class="dt" x-text="aired(episode.airDate)"></span>
-                    </button>
+                  <!-- The episodes of the season, then the specials that aired after it began. A
+                   special is marked under its own season number, which is not this one. -->
+                  <template
+                    x-for="list in [{ rows: season.episodes }, { label: 'Specials', rows: season.specials }]"
+                  >
+                    <div>
+                      <template x-if="list.label && list.rows.length">
+                        <div class="caps" x-text="list.label"></div>
+                      </template>
+                      <template x-for="episode in list.rows" :key="episode.episode">
+                        <button
+                          class="epi"
+                          :class="{ seen: tracked && isWatched(show, episode.season, episode.episode) }"
+                          :disabled="!tracked || episode.airDate > today()"
+                          @click="tap(show, episode.season, episode.episode)"
+                        >
+                          <span
+                            class="tick"
+                            x-text="tracked && isWatched(show, episode.season, episode.episode) ? '✓' : ''"
+                          ></span>
+                          <span class="no" x-text="episode.episode"></span>
+                          <span class="nm" x-text="episode.title"></span>
+                          <span class="dt" x-text="aired(episode.airDate)"></span>
+                        </button>
+                      </template>
+                    </div>
                   </template>
                 </div>
               </details>

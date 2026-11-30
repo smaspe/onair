@@ -1,6 +1,10 @@
 export const isEnded = (show) =>
   show.tvStatus === "Ended" || show.tvStatus === "Canceled";
 
+// TMDB lists the specials of a show under season 0. A special is outside the run of the show:
+// it is marked like an episode, and it is not one of the episodes left to watch.
+export const SPECIALS = 0;
+
 // Which episodes of one season are marked watched. A season nobody has touched has none.
 export const seen = (show, number) => show.watched?.[number] ?? [];
 
