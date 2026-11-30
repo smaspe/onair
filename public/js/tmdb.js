@@ -161,6 +161,10 @@ export const fetchRecord = async (id, existing) => {
     tvStatus: details.status || "",
     seasons,
     specials: await specials,
+    // The specials TVmaze calls significant, as their episode numbers. The library asks TVmaze
+    // once the record is on the shelf, and a record that is read again keeps the last answer
+    // until the next one arrives.
+    significant: existing?.significant ?? null,
     episodes,
     last: episodeRef(details.last_episode_to_air),
     upcoming: upcoming.length ? upcoming : [episodeRef(next)].filter(Boolean),

@@ -1,9 +1,16 @@
 export const isEnded = (show) =>
   show.tvStatus === "Ended" || show.tvStatus === "Canceled";
 
-// TMDB lists the specials of a show under season 0. A special is outside the run of the show:
-// it is marked like an episode, and it is not one of the episodes left to watch.
+// TMDB lists the specials of a show under season 0, and a special is marked like an episode.
+// The numbering of the show has no place for it, so it is never the next episode.
 export const SPECIALS = 0;
+
+// The day it is for the reader, written the way an air date is, so the two compare as text.
+const pad = (number) => String(number).padStart(2, "0");
+export const today = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+};
 
 // Which episodes of one season are marked watched. A season nobody has touched has none.
 export const seen = (show, number) => show.watched?.[number] ?? [];
@@ -22,8 +29,24 @@ const airedIn = (show, season) =>
       ? show.last.episode
       : season.episodeCount;
 
-// Episodes that have aired and are not marked watched. An episode watched out of order counts
-// the same as one watched in order: the question is how many are left, not where you are.
+// The specials that count with the episodes of the show: the ones TVmaze calls significant. A
+// special that TVmaze does not call significant is an extra, and an extra counts nowhere.
+export const countedSpecials = (show) =>
+  (show.specials ?? []).filter((special) =>
+    show.significant?.includes(special.episode),
+  );
+
+// The counted specials that have aired and are not marked watched.
+export const specialsBehind = (show) =>
+  countedSpecials(show).filter(
+    (special) =>
+      special.airDate <= today() &&
+      !isWatched(show, SPECIALS, special.episode),
+  );
+
+// Episodes and specials that have aired and are not marked watched. An episode watched out of
+// order counts the same as one watched in order: the question is how many are left, not where
+// you are.
 export const episodesBehind = (show) => {
   if (!show.last) return 0;
   return show.seasons.reduce((behind, season) => {
@@ -32,7 +55,7 @@ export const episodesBehind = (show) => {
       (episode) => episode <= aired,
     ).length;
     return behind + Math.max(0, aired - watched);
-  }, 0);
+  }, specialsBehind(show).length);
 };
 
 // The first episode TMDB numbers that is not marked watched, or nothing when every episode is.
