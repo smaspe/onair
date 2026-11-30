@@ -20,6 +20,7 @@ const FILES = [
   "/js/sync.js",
   "/js/tmdb.js",
   "/js/transfer.js",
+  "/js/tvmaze.js",
   "/js/model/progress.js",
   "/js/model/recommend.js",
 ];

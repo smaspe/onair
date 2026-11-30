@@ -88,6 +88,11 @@ export const fetchRecommendations = async (id) => {
   return (data.results || []).map((result) => showRow(result, names));
 };
 
+// What IMDb calls the show, or nothing when TMDB does not know. Another database is asked about
+// the same show by this id.
+export const imdbIdOf = async (id) =>
+  (await get(`/tv/${id}/external_ids`)).imdb_id || "";
+
 export const episodesOf = async (id, number) => {
   try {
     const season = await get(`/tv/${id}/season/${number}`);

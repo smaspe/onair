@@ -5,14 +5,19 @@
 
 const TMDB = "https://api.themoviedb.org/3";
 
+// TVmaze says which specials of a show are significant. A path under this prefix is forwarded
+// to TVmaze, which takes no key.
+const TVMAZE = "https://api.tvmaze.com";
+const TVMAZE_PREFIX = "/tvmaze";
+
 const HOUR = 3600;
 const DAY = 24 * HOUR;
 
 // A search term longer than this is a mistake or an attack, not a show name.
 const MAX_QUERY = 120;
 
-// The five shapes the client asks for. Anything else is a 404 here, so this cannot be used
-// as a general TMDB mirror.
+// The shapes the client asks for. Anything else is a 404 here, so this cannot be used as a
+// general mirror of TMDB or of TVmaze.
 //
 // `query` names the parameters a caller may pass on. Every other parameter is dropped, so
 // TMDB's own defaults stand: a search cannot be widened to adult results, another language
@@ -23,6 +28,10 @@ const ROUTES = [
   { path: /^\/tv\/\d{1,9}\/recommendations$/, maxAge: DAY },
   { path: /^\/search\/tv$/, maxAge: HOUR, query: ["query"] },
   { path: /^\/genre\/tv\/list$/, maxAge: 30 * DAY },
+  // The ids other databases use for a show, and the TVmaze show for an IMDb id. Neither changes.
+  { path: /^\/tv\/\d{1,9}\/external_ids$/, maxAge: 30 * DAY },
+  { path: /^\/tvmaze\/lookup\/shows$/, maxAge: 30 * DAY, query: ["imdb"] },
+  { path: /^\/tvmaze\/shows\/\d{1,9}\/episodes$/, maxAge: DAY, query: ["specials"] },
 ];
 
 // A show that has ended never gains an episode, so it keeps for a week. One still running
@@ -60,15 +69,19 @@ export default {
       if (!allowed.includes(name)) return fail(404, `unexpected parameter: ${name}`);
     }
 
-    const upstream = new URL(TMDB + path);
-    upstream.searchParams.set("api_key", env.TMDB_KEY);
+    const toTvmaze = path.startsWith(TVMAZE_PREFIX + "/");
+    const upstream = new URL(
+      toTvmaze ? TVMAZE + path.slice(TVMAZE_PREFIX.length) : TMDB + path,
+    );
+    if (!toTvmaze) upstream.searchParams.set("api_key", env.TMDB_KEY);
     for (const name of allowed) {
       const value = url.searchParams.get(name);
       if (value) upstream.searchParams.set(name, value.slice(0, MAX_QUERY));
     }
 
     const response = await fetch(upstream);
-    if (!response.ok) return fail(response.status, "TMDB said no");
+    if (!response.ok)
+      return fail(response.status, `${toTvmaze ? "TVmaze" : "TMDB"} said no`);
 
     // The body is passed through, and the headers are not: TMDB's own cache directives are
     // replaced, and a response carrying Set-Cookie would never be cached at all.
