@@ -479,6 +479,8 @@ const shelf = () => ({
   },
 
   shut() {
+    // A dialog on top closes first, and the show under it stays open. The browser closes a
+    // dialog on Escape too, but a search field with text takes that Escape to empty itself.
     if (this.joining) return (this.joining = false);
     if (this.finding) return (this.finding = false);
     if (placeOf(location.hash).tab) return;

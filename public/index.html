@@ -137,18 +137,23 @@
     </header>
 
     <!-- Syncing is a whole decision, so it gets the room to explain itself and does not crowd
-     the shelf while nobody is asking. It stands on the page rather than in the masthead: the
-     masthead paints on its own layer, and a dialog inside it would draw under the detail
-     sheet. -->
-    <template x-if="joining">
-      <div class="veil" @click.self="joining = false">
-        <div
-          class="gate"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="why"
-          x-data="pairing"
-        >
+     the shelf while nobody is asking.
+
+     `showModal()` puts the dialog over everything else, keeps the Tab key inside it and closes
+     it on Escape. A press outside the dialog lands on the dialog element itself, because the
+     backdrop belongs to it, so the element has no padding of its own.
+
+     The content is made each time the dialog opens, so that each opening starts from what the
+     library says now. -->
+    <dialog
+      class="gate"
+      aria-labelledby="why"
+      x-effect="joining ? $el.open || $el.showModal() : $el.close()"
+      @close="joining = false"
+      @click.self="joining = false"
+    >
+      <template x-if="joining">
+        <div class="in" x-data="pairing">
           <button class="shut" @click="joining = false" aria-label="Close">
             ✕
           </button>
@@ -250,8 +255,8 @@
             </div>
           </template>
         </div>
-      </div>
-    </template>
+      </template>
+    </dialog>
 
     <!-- The page is served from a held copy, so a newer one is found after this one is drawn.
      Nothing is taken away mid-read: the reader decides when to start again. -->
@@ -264,8 +269,13 @@
     </div>
 
     <!-- Searching is a way in, not a row on the shelf, so it happens over the page. -->
-    <div class="veil" x-show="finding" x-cloak @click.self="finding = false">
-      <div class="pal" role="dialog" aria-label="Find a show">
+    <dialog
+      class="pal"
+      aria-label="Find a show"
+      x-effect="finding ? $el.open || $el.showModal() : $el.close()"
+      @close="finding = false"
+      @click.self="finding = false"
+    >
         <form @submit.prevent="run()">
           <input
             type="search"
@@ -309,8 +319,7 @@
             </button>
           </template>
         </div>
-      </div>
-    </div>
+    </dialog>
 
     <main class="wrap">
       <!-- Suggestions are filtered the way they always were, by genre and by what everyone
