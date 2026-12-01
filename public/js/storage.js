@@ -24,6 +24,11 @@ const EMPTY = {
   last: null,
 };
 
+// Whether a change that another tab made to the storage is a change to a key of this module.
+// A storage that was cleared reports no key.
+export const isStored = (key) =>
+  key === null || [WATCHED_KEY, WAITING_KEY, SYNC_KEY].includes(key);
+
 const read = (key) => {
   try {
     return JSON.parse(localStorage.getItem(key)) || {};

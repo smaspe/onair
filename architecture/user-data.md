@@ -144,9 +144,14 @@ show that this browser added while the library had a tombstone for it is written
 than the row this browser last saw, and only when the show has no write waiting or on its way.
 
 **There is no realtime channel.** A browser reads the library when the page opens, when the
-tab becomes visible, and when the network returns. Two tabs that are both open can show two
+tab becomes visible, and when the network returns. Two browsers that are both open can show two
 different states until one of them is looked at again. The `base` rule is what makes that
 safe: a tab that was left open for a week cannot write its old set over a newer row.
+
+**Two tabs of one browser have the same shows.** Each tab writes all of its shows to
+localStorage on every change. The browser reports that write to every other tab with a
+`storage` event, and the other tab takes the stored shows, the stored code and the stored rows
+in place of its own. This applies with and without a sync code.
 
 **A write that does not reach the Worker is sent again.** The client writes to localStorage
 first and to the library second, and records the show when the second half fails.

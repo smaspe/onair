@@ -1,5 +1,6 @@
 import {
   blank,
+  isStored,
   loadShows,
   loadSync,
   loadWaiting,
@@ -11,7 +12,13 @@ import { episodesOf, fetchRecord } from "./tmdb.js";
 import { significantSpecials } from "./tvmaze.js";
 import { inTurn, pull, push } from "./sync.js";
 import { newCode } from "./model/code.js";
-import { isLevel, merge, progressOf, reconcile } from "./model/merge.js";
+import {
+  isLevel,
+  merge,
+  progressOf,
+  reconcile,
+  takeStored,
+} from "./model/merge.js";
 import {
   episodesWatched,
   knowsNamedSeasons,
@@ -61,6 +68,20 @@ export const library = {
       if (document.visibilityState === "visible") level();
     });
     level();
+
+    // Each tab writes all of its shows on every change. A tab that does not take what another
+    // tab stored writes its older shows over the newer ones with its next change.
+    addEventListener("storage", (event) => {
+      if (isStored(event.key)) this.reread();
+    });
+  },
+
+  // What is stored replaces what this tab has in memory.
+  reread() {
+    takeStored(this.shows, loadShows());
+    ({ code: this.code, rows: this.seen } = loadSync());
+    this.waiting = loadWaiting();
+    this.ready = this.name();
   },
 
   keep() {
