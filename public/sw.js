@@ -24,6 +24,11 @@ const FILES = [
   "/js/model/merge.js",
   "/js/model/progress.js",
   "/js/model/recommend.js",
+  "/vendor/alpinejs-3.17.0.js",
+  "/vendor/hanken-grotesk-latin.woff2",
+  "/vendor/hanken-grotesk-latin-ext.woff2",
+  "/vendor/hanken-grotesk-vietnamese.woff2",
+  "/vendor/hanken-grotesk-cyrillic-ext.woff2",
 ];
 
 const tagOf = (response) =>
@@ -63,7 +68,7 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// A stylesheet from another origin answers opaquely: no status to read, and a body this code
+// A poster from another origin answers opaquely: no status to read, and a body this code
 // cannot look at. It still replays, which is all a held copy has to do.
 //
 // An answer that says `no-store` is not held. The rows of a library say so: they belong to one
@@ -142,8 +147,6 @@ const kept = (event, name) =>
 const shell = (event, path) =>
   caches.match(path, { cacheName: SHELL }).then((held) => held ?? fetch(event.request));
 
-const IMMUTABLE = ["esm.sh", "fonts.gstatic.com", "fonts.googleapis.com"];
-
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
@@ -164,11 +167,6 @@ self.addEventListener("fetch", (event) => {
 
   if (url.hostname === "image.tmdb.org") {
     event.respondWith(kept(event, ART));
-    return;
-  }
-
-  if (IMMUTABLE.includes(url.hostname)) {
-    event.respondWith(kept(event, SHELL));
     return;
   }
 

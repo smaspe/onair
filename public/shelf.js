@@ -1,5 +1,6 @@
-// Pinned: a version range is served with a ten minute cache, an exact one for a year.
-import Alpine from "https://esm.sh/alpinejs@3.17.0";
+// A copy of the build that esm.sh serves for alpinejs@3.17.0. The name of the file states the
+// version, so a new version is a new file in the list of the service worker.
+import Alpine from "./vendor/alpinejs-3.17.0.js";
 import { library } from "./js/library.js";
 import { pairing } from "./js/pairing.js";
 import { recommended } from "./js/recommended.js";
