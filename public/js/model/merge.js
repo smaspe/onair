@@ -27,6 +27,18 @@ export const progressOf = (show) => ({
   dropped: Boolean(show.dropped),
 });
 
+// The shows of this tab after another tab of the same browser wrote the storage. `stored` is
+// each show as the storage has it. A show that both have keeps what TMDB said about it and
+// takes the stored progress. A show that is not stored is removed, and a show that only the
+// storage has is added.
+export const takeStored = (shows, stored) => {
+  for (const id of Object.keys(shows)) if (!stored[id]) delete shows[id];
+  for (const [id, kept] of Object.entries(stored)) {
+    if (shows[id]) Object.assign(shows[id], progressOf(kept));
+    else shows[id] = kept;
+  }
+};
+
 const later = (one, other) => {
   if (!one || !other) return one ?? other ?? null;
   return Date.parse(other) > Date.parse(one) ? other : one;

@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isLevel, merge, progressOf, reconcile } from "../public/js/model/merge.js";
+import {
+  isLevel,
+  merge,
+  progressOf,
+  reconcile,
+  takeStored,
+} from "../public/js/model/merge.js";
 
 const progress = (fields = {}) => ({
   watched: { 1: [1, 2] },
@@ -39,6 +45,35 @@ test("the time of a mark is stated in the form the Worker takes", () => {
   assert.equal(at("2026-09-17T20:10:42+02:00"), "2026-09-17T18:10:42.000Z");
   assert.equal(at("2026-09-17T18:10:42.123Z"), "2026-09-17T18:10:42.123Z");
   assert.equal(at("yesterday"), null);
+});
+
+// Another tab of the same browser wrote the storage. `stored` is each show as the storage has
+// it: an id and the progress, and nothing that TMDB says.
+test("a show that another tab changed keeps what TMDB said and takes the stored progress", () => {
+  const show = { id: 7, name: "A show", seasons: [{ number: 1 }], ...progress({ rating: 8 }) };
+  const shows = { 7: show };
+
+  takeStored(shows, { 7: { id: 7, name: "", watched: { 1: [1, 2, 3] }, dropped: true } });
+
+  assert.equal(shows[7], show);
+  assert.deepEqual(shows[7], {
+    id: 7,
+    name: "A show",
+    seasons: [{ number: 1 }],
+    watched: { 1: [1, 2, 3] },
+    markedAt: null,
+    rating: null,
+    dropped: true,
+  });
+});
+
+test("a show that another tab added is added, and a show that it removed is removed", () => {
+  const shows = { 7: { id: 7, name: "A show", ...progress() } };
+  const added = { id: 9, name: "", watched: { 2: [1] } };
+
+  takeStored(shows, { 9: added });
+
+  assert.deepEqual(shows, { 9: added });
 });
 
 // With no base, nobody knows which side changed what. This is the rule of a browser that joins
