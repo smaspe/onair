@@ -8,6 +8,7 @@ const KEEP = [SHELL, DATA, ART];
 
 const FILES = [
   "/",
+  "/first.js",
   "/shelf.css",
   "/shelf.js",
   "/state.js",

@@ -58,7 +58,9 @@ are the files the browser runs. One Cloudflare Worker in `worker/` serves them a
 | `public/index.html` | Every view |
 | `public/shelf.js` | The component: tabs, the sheet, search, the theme |
 | `public/state.js` | What state a show is in, and how titles are filed |
+| `public/first.js` | The theme before the first paint, and the registration of the service worker |
 | `public/sw.js` | The three caches, and noticing a newer version |
+| `public/_headers` | The policy for which scripts run |
 | `public/js/` | The library, the sync dialog, TMDB, the sync routes, export and import |
 | `public/js/model/` | Progress arithmetic, the sync code, the merge rules, and the recommendation formula |
 | `public/vendor/` | Alpine 3.17.0 as esm.sh builds it, Hanken Grotesk v12 from Google Fonts, and their licences |
