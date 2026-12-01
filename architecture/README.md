@@ -2,18 +2,18 @@
 
 Start here.
 
-ONAIR is a static page with two services behind it:
+ONAIR is a static page with one service behind it:
 
 - **The client** renders everything and stores the watch data.
-- **A Cloudflare Worker** serves the page and reads TMDB and TVmaze on its behalf.
-- **Supabase** authenticates users and stores the watch data of those who sign in.
+- **A Cloudflare Worker** serves the page, reads TMDB and TVmaze on its behalf, and stores the
+  watch data of the browsers that have a sync code in a D1 database.
 
 ```mermaid
 flowchart LR
   browser["Browser<br/>static page"]
-  worker["Cloudflare Worker<br/>the page and the TMDB proxy"]
+  worker["Cloudflare Worker<br/>the page, the TMDB proxy, the sync routes"]
   sw["Service worker<br/>page, answers, artwork"]
-  supabase[("Supabase<br/>auth + Postgres")]
+  d1[("D1<br/>one row per show per library")]
   tmdb["TMDB API"]
   tvmaze["TVmaze API"]
   images["image.tmdb.org"]
@@ -23,7 +23,8 @@ flowchart LR
   sw -->|"show data"| worker
   worker -->|"on a cache miss"| tmdb
   worker -->|"which specials are significant"| tvmaze
-  browser -->|"watch data (signed in only)"| supabase
+  browser -->|"watch data (with a sync code only)"| worker
+  worker --> d1
   sw -->|"posters"| images
 ```
 
@@ -35,25 +36,25 @@ one decision explains most of the system:
 
 - `localStorage` stores a list of episode numbers per show, not a library.
 - A backup file is small, and contains nothing TMDB can say again.
-- The Postgres table is one narrow row per show, so two devices marking two different shows
-  never conflict.
+- The D1 table is one narrow row per show, so two devices that mark two different shows never
+  conflict.
 - A browser with no network would know a list of ids and nothing else, which is why the
   service worker keeps the TMDB answers as well as the page.
 
-Signing in is additive. The first sign in sends a library built with no account to the table,
-and clears nothing.
+A sync code is additive. The browser that makes a code sends the shows it already has to the
+new library, and clears nothing.
 
 ## The documents
 
 | | |
 | --- | --- |
-| [hosting.md](hosting.md) | One Worker for the page and the API, and the caching tiers |
+| [hosting.md](hosting.md) | One Worker for the page and the API, the database, and the caching tiers |
 | [show-data.md](show-data.md) | TMDB, TVmaze, the proxy, the abuse limits, the licences |
-| [user-data.md](user-data.md) | Anonymous and signed in, the schema, the merge rules |
+| [user-data.md](user-data.md) | With and without a sync code, the schema, the merge rules |
 | [offline.md](offline.md) | Reading with no network, and writes that have not been sent |
 | [episode-order.md](episode-order.md) | A note: the order of a series depends on who showed it |
 | [recommendations.md](recommendations.md) | How a suggestion is scored, and how it says why |
 | [roadmap.md](roadmap.md) | What was built, in what order, and what is left |
 
-`cloudflare.md` and `supabase.md` sit at the root of the project rather than here. They are
-runbooks — accounts, commands, keys — and they are kept out of the repository.
+`cloudflare.md` sits at the root of the project rather than here. It is a runbook — the
+account, the commands, the keys — and it is kept out of the repository.

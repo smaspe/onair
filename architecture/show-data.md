@@ -11,8 +11,8 @@ instead, and caches the responses in one place for every user.
 
 ## Why it does not authenticate
 
-Anonymous users need show data as much as signed-in users do, so a token check would break
-the mode the app promises. The endpoint is public. These limits keep it from becoming a
+A reader with no sync code needs show data as much as a reader who has one, so a token check
+would break the mode the app promises. The endpoint is public. These limits keep it from becoming a
 general purpose TMDB mirror:
 
 - **A fixed list of endpoints.** `/tv/{id}`, `/tv/{id}/season/{n}`, `/search/tv`,
@@ -88,8 +88,8 @@ The TVmaze data that the app reads today is under CC BY-SA 4.0, and the credit i
 README.
 
 The proxy is the seam that makes a change of provider a small job. What is not small is the
-show id: it is the key of every stored row. `imdb_id` rides along in the schema for exactly
-this reason — see [user data](user-data.md).
+show id: it is the key of every stored row, and a row stores no other id. A change of provider
+has to map every row — see [user data](user-data.md).
 
 ## JustWatch
 

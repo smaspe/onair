@@ -38,8 +38,9 @@ Preact — and compared. Alpine won on the reactivity being invisible.
 
 **TMDB proxy on Cloudflare**, so nobody needs a key of their own.
 
-**Supabase, for a second device.** Email and password, one row per show, and a realtime
-subscription so a tab left open for a week cannot write stale progress over fresh progress.
+**An account, for a second device.** Email and password with a hosted database, one row per
+show, and a realtime subscription so a tab left open for a week cannot write stale progress
+over fresh progress.
 
 **A shelf.** The list of sections became a wall of posters with a tab for each state a show can
 be in, and a sheet behind each poster. Two designs were built and compared; the list was
@@ -48,3 +49,8 @@ deleted rather than kept as an option.
 **Offline.** A service worker stores the page, the TMDB answers and the artwork. A change that
 cannot reach the table is remembered against the show it belongs to and sent when the
 connection returns, and the shelf says how many are waiting.
+
+**A sync code in place of the account.** The browser makes a code, and the Worker stores one
+row per show under a hash of it in D1. A second device joins with a link or with the typed
+code. No email address, no password, and no service other than Cloudflare. A write states the
+row it last saw, and that rule does the job the realtime subscription did.

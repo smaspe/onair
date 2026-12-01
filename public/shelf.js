@@ -1,11 +1,12 @@
 // Pinned: a version range is served with a ten minute cache, an exact one for a year.
 import Alpine from "https://esm.sh/alpinejs@3.17.0";
 import { library } from "./js/library.js";
-import { account } from "./js/account.js";
+import { pairing } from "./js/pairing.js";
 import { recommended } from "./js/recommended.js";
 import { transfer } from "./js/transfer.js";
 import { fetchRecord, imageAt, searchTv } from "./js/tmdb.js";
 import { significantSpecials } from "./js/tvmaze.js";
+import { grouped, readCode } from "./js/model/code.js";
 import {
   SPECIALS,
   countedSpecials,
@@ -90,8 +91,10 @@ const shelf = () => ({
   note: "",
   // "" follows the system. Anything else is a choice this reader made and it is kept.
   theme: "",
-  // The sign-in form is folded away until someone wants it.
+  // The sync dialog is folded away until someone wants it.
   joining: false,
+  // The code that a link brought, as the link wrote it. The sync dialog takes it from here.
+  invited: "",
 
   get groups() {
     return groupsOf(this.$store.library.shows);
@@ -171,16 +174,16 @@ const shelf = () => ({
     return !!this.show && !this.preview;
   },
 
-  // Changes this browser made that the table has not taken. Only a signed-in reader has a
-  // table to be behind: everything a signed-out one does is already where it belongs.
+  // Changes this browser made that the library has not taken. A browser with no sync code has
+  // no library to be behind: everything it does is already where it belongs.
   get waitingHere() {
-    return this.$store.account.user ? this.$store.library.unsent : 0;
+    return this.$store.library.unsent;
   },
   get syncSays() {
-    if (!this.$store.account.user) return "Sync your shows across devices";
+    if (!this.$store.library.code) return "Sync your shows across devices";
     if (this.waitingHere)
       return `${this.waitingHere} changes have not reached your other devices`;
-    return `Signed in as ${this.$store.account.user.email}`;
+    return "This browser syncs its shows with your other devices";
   },
 
   tile: (show) => imageAt(show.posterPath, 342),
@@ -528,6 +531,20 @@ const shelf = () => ({
   // already on screen by the time the worker finds out. Starting again is the reader's to make.
   renewed: false,
 
+  // A link from another browser states its sync code in the fragment. The fragment is taken
+  // out of the address at once, so the code is not in the history of this browser and not in
+  // a copy of the address. Nothing is joined here: the dialog opens and asks.
+  invite() {
+    const stated = new URLSearchParams(location.hash.slice(1)).get("sync");
+    if (stated === null) return;
+    history.replaceState(null, "", location.pathname + location.search);
+
+    const code = readCode(stated);
+    if (!code) return;
+    this.invited = grouped(code);
+    this.joining = true;
+  },
+
   init() {
     this.theme = document.documentElement.dataset.theme || "";
     try {
@@ -535,6 +552,10 @@ const shelf = () => ({
     } catch {
       /* a browser that refuses storage leaves the extras out, which is the default */
     }
+    this.invite();
+    // A link that is opened in a tab that already shows this page changes the fragment and
+    // does not load the page again.
+    addEventListener("hashchange", () => this.invite());
     navigator.serviceWorker?.addEventListener("message", (event) => {
       if (event.data?.onair === "renewed") this.renewed = true;
     });
@@ -564,9 +585,9 @@ const shelf = () => ({
 
 Alpine.store("library", library);
 Alpine.store("recommended", recommended);
-Alpine.store("account", account);
 Alpine.data("shelf", shelf);
 Alpine.data("transfer", transfer);
+Alpine.data("pairing", pairing);
 Alpine.magic("states", () => STATES);
 Alpine.magic("isEnded", () => isEnded);
 Alpine.start();

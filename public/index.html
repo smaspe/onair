@@ -7,7 +7,7 @@
     <title>ONAIR — track what you watch</title>
     <meta
       name="description"
-      content="A television tracker: see which episode you are on, what has aired that you have not seen, and when the next one is due. Works without an account; sign in to sync across devices."
+      content="A television tracker: see which episode you are on, what has aired that you have not seen, and when the next one is due. Works without an account; a sync code keeps your devices level."
     />
     <link rel="canonical" href="https://onair.smaspe.workers.dev/" />
     <meta
@@ -78,11 +78,9 @@
     <script type="module" src="shelf.js"></script>
   </head>
 
-  <!-- Signing in closes the dialog that asked for it. The effect sits on the page, not on the
-   dialog, so opening the dialog while already signed in does not shut it again. -->
-  <body x-data="shelf" x-effect="$store.account.user && (joining = false)">
-    <!-- The account lives in the masthead, which stays put. A shelf of forty shows is a long
-     way to scroll for a thing you are meant to notice once. -->
+  <body x-data="shelf">
+    <!-- Sync is in the masthead, which stays put. A shelf of forty shows is a long way to
+     scroll for a thing you are meant to notice once. -->
     <header>
       <div class="wrap top">
         <span class="logo"><img src="mark.svg" alt="" />ONAIR</span>
@@ -107,15 +105,15 @@
           <span class="say">Find a show</span>
           <kbd>⌘K</kbd>
         </button>
-        <!-- Signed in, the button is where the shelf says whether the other devices have what
-         this one knows. A change that could not be sent is named here, not swallowed. -->
+        <!-- With a sync code, the button is where the shelf says whether the other devices have
+         what this one knows. A change that could not be sent is named here, not swallowed. -->
         <button
           class="acct"
-          :class="{ on: $store.account.user, late: waitingHere }"
+          :class="{ on: $store.library.code, late: waitingHere }"
           x-cloak
           @click="joining = true"
           :title="syncSays"
-          x-text="$store.account.user ? (waitingHere ? `${waitingHere} waiting` : 'Synced') : 'Sync'"
+          x-text="$store.library.code ? (waitingHere ? `${waitingHere} waiting` : 'Synced') : 'Sync'"
         ></button>
         <div class="lamps" role="group" aria-label="Theme">
           <template x-for="choice in themes" :key="choice.name">
@@ -158,82 +156,117 @@
       </nav>
     </header>
 
-    <!-- Asking for an account is a whole decision, so it gets the room to explain itself
-     and does not crowd the shelf while nobody is asking. It stands on the page rather than in
-     the masthead: the masthead paints on its own layer, and a dialog inside it would draw
-     under the detail sheet. -->
+    <!-- Syncing is a whole decision, so it gets the room to explain itself and does not crowd
+     the shelf while nobody is asking. It stands on the page rather than in the masthead: the
+     masthead paints on its own layer, and a dialog inside it would draw under the detail
+     sheet. -->
     <template x-if="joining">
       <div class="veil" @click.self="joining = false">
-        <div class="gate" role="dialog" aria-modal="true" aria-labelledby="why">
+        <div
+          class="gate"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="why"
+          x-data="pairing"
+        >
           <button class="shut" @click="joining = false" aria-label="Close">
             ✕
           </button>
 
-          <template x-if="$store.account.user">
+          <!-- A code was typed or a link was followed, and its library was read. Joining
+           changes the shows of this browser, so nothing happens before the reader says which
+           way. -->
+          <template x-if="found">
+            <div>
+              <h2 id="why">Join this library?</h2>
+              <p
+                class="why"
+                x-text="theirs
+                  ? `This library has ${theirs} ${theirs === 1 ? 'show' : 'shows'}.`
+                  : 'This library has no shows yet. Check the code if you expected some.'"
+              ></p>
+
+              <template x-if="!mine">
+                <button class="btn keep" @click="join(false)">Join</button>
+              </template>
+              <template x-if="mine">
+                <div>
+                  <p
+                    class="why"
+                    x-text="`This browser has ${mine} ${mine === 1 ? 'show' : 'shows'}.`"
+                  ></p>
+                  <div class="two">
+                    <button class="btn keep" @click="join(true)">Add them to the library</button>
+                    <button class="btn bad" @click="join(false)">Replace them</button>
+                  </div>
+                </div>
+              </template>
+
+              <p class="small"><button class="link" @click="found = null">Not now</button></p>
+            </div>
+          </template>
+
+          <template x-if="!found && $store.library.code">
             <div>
               <h2
                 id="why"
                 x-text="waitingHere ? 'Not sent yet' : 'Synced'"
               ></h2>
-              <p class="why"><b x-text="$store.account.user.email"></b></p>
-              <p class="wrong" x-show="waitingHere">
-                <span x-text="`${waitingHere} shows`"></span> have changes your
-                other devices do not have. They go up as soon as this browser
-                can reach the table.
+              <p class="why">
+                Open the link in another browser, or type this code there.
+                Whoever has the code can read and change your shows.
               </p>
-              <button class="btn" @click="$store.account.signOut()">
-                Sign out
-              </button>
+              <p class="code" x-text="code"></p>
+              <p class="wrong" x-show="waitingHere">
+                <span
+                  x-text="`${waitingHere} ${waitingHere === 1 ? 'show has' : 'shows have'}`"
+                ></span>
+                changes your other devices do not have. They go up as soon as
+                this browser can reach the library.
+              </p>
+              <p class="wrong" x-show="note" x-text="note"></p>
+              <div class="two">
+                <button
+                  class="btn keep"
+                  @click="copy()"
+                  x-text="copied ? 'Link copied' : 'Copy link'"
+                ></button>
+                <button class="btn" @click="$store.library.leave()">
+                  Stop syncing
+                </button>
+              </div>
+              <p class="small">Stopping keeps the shows in this browser.</p>
             </div>
           </template>
 
-          <template x-if="!$store.account.user">
+          <template x-if="!found && !$store.library.code">
             <div>
               <h2 id="why">Sync across devices</h2>
               <p class="why">Your shows are in this browser only.</p>
 
-              <form @submit.prevent="$store.account.signIn()">
+              <button class="btn keep" @click="$store.library.create()">
+                Create a sync code
+              </button>
+
+              <form @submit.prevent="look()">
                 <label>
-                  Email
+                  Or type the code of another browser
                   <input
-                    type="email"
-                    x-model="$store.account.email"
-                    autocomplete="email"
-                    placeholder="you@example.com"
-                    required
-                    x-init="$nextTick(() => $el.focus())"
-                  />
-                </label>
-                <label>
-                  Password
-                  <input
-                    type="password"
-                    x-model="$store.account.password"
-                    autocomplete="current-password"
-                    placeholder="at least eight characters"
+                    x-model="typed"
+                    autocomplete="off"
+                    autocapitalize="characters"
+                    spellcheck="false"
+                    placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX"
                     required
                   />
                 </label>
 
-                <p
-                  class="wrong"
-                  x-show="$store.account.note"
-                  x-text="$store.account.note"
-                ></p>
+                <p class="wrong" x-show="note" x-text="note"></p>
 
-                <div class="two">
-                  <button class="btn keep">Sign in</button>
-                  <button
-                    class="btn"
-                    type="button"
-                    @click="$store.account.signUp()"
-                  >
-                    Create an account
-                  </button>
-                </div>
+                <button class="btn">Join</button>
               </form>
 
-              <p class="small">No confirmation email.</p>
+              <p class="small">No account and no email. The code is the key to your shows.</p>
             </div>
           </template>
         </div>
