@@ -25,6 +25,24 @@ That puts the page and its API on one origin. Three things follow:
 - **One deploy and one address.** The page and the proxy cannot drift apart.
 - **Static files are free.** They do not count against the Workers request limit.
 
+## Which scripts run
+
+`public/_headers` gives every static file one header:
+
+```
+Content-Security-Policy: script-src 'self' 'unsafe-eval'
+```
+
+A script runs only when it is a file of this origin. A script that is written in the page does
+not run, and a script from another origin does not run. For that reason the page has no inline
+script: the theme and the registration of the service worker are in `public/first.js`.
+
+`'unsafe-eval'` is for Alpine, which runs each expression of the page as code. So the policy
+does not stop an Alpine expression that reaches the page in injected markup.
+
+Cloudflare adds the header to the files in `public/` and not to an answer of the Worker. The
+answers under `/api` are JSON, which no browser runs.
+
 ## The database
 
 The rows of every library are in one D1 database, `onair`, which the Worker reaches through

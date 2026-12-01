@@ -1,0 +1,9 @@
+# A script runs only when it is a file of this origin. A script that is written in the page
+# does not run, and a script from another origin does not run.
+#
+# 'unsafe-eval' is for Alpine, which runs each expression of the page as code.
+#
+# Cloudflare adds these headers to the files in public/. An answer of the Worker under /api
+# does not get them.
+/*
+  Content-Security-Policy: script-src 'self' 'unsafe-eval'

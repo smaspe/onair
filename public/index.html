@@ -43,23 +43,9 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="manifest" href="manifest.webmanifest" />
 
-    <script>
-      // Registering is left until the page has loaded, because the page must not wait for it.
-      if ("serviceWorker" in navigator)
-        addEventListener("load", () =>
-          navigator.serviceWorker.register("sw.js"),
-        );
-    </script>
-
-    <script>
-      // Before the first paint, so a pinned theme never flashes the other one.
-      try {
-        const held = localStorage.getItem("onair.theme");
-        if (held) document.documentElement.dataset.theme = held;
-      } catch {
-        /* a browser that refuses storage follows the system, which is the default */
-      }
-    </script>
+    <!-- The theme and the service worker. The script is a file, because the policy in
+     `_headers` runs no script that is written in the page. -->
+    <script src="first.js"></script>
     <link rel="stylesheet" href="shelf.css" />
 
     <link rel="modulepreload" href="vendor/alpinejs-3.17.0.js" />
