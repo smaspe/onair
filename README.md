@@ -38,7 +38,8 @@ A page with no build step — **no bundler, no framework compilation**. The file
 are the files the browser runs. One Cloudflare Worker in `worker/` serves them and answers
 `/api` with show data, so the app runs under wrangler rather than a file server.
 
-- **Alpine provides the reactivity**, pinned to an exact version from esm.sh.
+- **Alpine provides the reactivity.** `public/vendor/` contains a copy of Alpine and of the
+  font, each with its licence, so the page loads code and fonts from this origin only.
 - **One page, and the hash is the route.** `public/index.html` contains every view and
   `public/shelf.js` is the component behind it. A tab is `/#/discover` and an open show is
   `/#/show/1399`, so Back closes a show and returns to the tab before. The server and the
@@ -60,6 +61,7 @@ are the files the browser runs. One Cloudflare Worker in `worker/` serves them a
 | `public/sw.js` | The three caches, and noticing a newer version |
 | `public/js/` | The library, the sync dialog, TMDB, the sync routes, export and import |
 | `public/js/model/` | Progress arithmetic, the sync code, the merge rules, and the recommendation formula |
+| `public/vendor/` | Alpine 3.17.0 as esm.sh builds it, Hanken Grotesk v12 from Google Fonts, and their licences |
 | `worker/` | The static files, the `/api` proxy and the sync routes |
 | `migrations/` | The D1 table of the sync routes |
 | `test/` | The tests of the sync routes, the sync code and the merge rules |
