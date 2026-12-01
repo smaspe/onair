@@ -54,7 +54,7 @@
     <link rel="modulepreload" href="js/tvmaze.js" />
     <link rel="modulepreload" href="js/storage.js" />
     <link rel="modulepreload" href="js/model/progress.js" />
-    <link rel="modulepreload" href="./state.js" />
+    <link rel="modulepreload" href="./js/model/state.js" />
     <script type="module" src="shelf.js"></script>
   </head>
 
@@ -483,17 +483,24 @@
       </footer>
     </div>
 
-    <!-- The step a poster earns: what the picture cannot say. -->
-    <template x-if="show">
-      <div>
-        <div class="scrim" @click="shut()"></div>
-        <aside
-          class="sheet"
-          aria-label="Show details"
-          :style="`--scrolled:${scrolled}`"
-          x-init="scrolled = 0"
-          @scroll="scrolled = $el.scrollTop"
-        >
+    <!-- The step a poster earns: what the picture cannot say.
+
+     The sheet is open while the address states a show, so every way out goes through `shut()`,
+     which changes the address. On Escape the browser asks to close the dialog with a `cancel`
+     event, and that event is answered the same way.
+
+     The content is made for each show, and each show starts at the top. -->
+    <dialog
+      class="sheet"
+      aria-label="Show details"
+      :style="`--scrolled:${scrolled}`"
+      x-effect="show ? $el.open || $el.showModal() : $el.close()"
+      @cancel.prevent="shut()"
+      @click.self="shut()"
+      @scroll="scrolled = $el.scrollTop"
+    >
+      <template x-if="show">
+        <div x-init="scrolled = 0; $el.parentElement.scrollTop = 0">
           <!-- The close button keeps its place while the sheet scrolls. The name joins it once
            the picture has gone behind the text, so the sheet always says which show it is
            about. The heading below states the name as well, so a screen reader is given this
@@ -749,8 +756,8 @@
               </button>
             </div>
           </div>
-        </aside>
-      </div>
-    </template>
+        </div>
+      </template>
+    </dialog>
   </body>
 </html>

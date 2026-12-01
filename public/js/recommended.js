@@ -1,7 +1,7 @@
 import { fetchRecommendations } from "./tmdb.js";
 import { episodesWatched } from "./model/progress.js";
 import { rank, weightOf } from "./model/recommend.js";
-import { titleOf } from "../state.js";
+import { titleOf } from "./model/state.js";
 
 const SHOWN = 50;
 
