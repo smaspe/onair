@@ -189,6 +189,7 @@ main { padding: 1.6rem 0 4rem; }
 }
 .art .stand { font-size: 1.5rem; }
 .thumb .stand { font-size: 0.8rem; }
+.art .name { display: none; }
 /* The count and the tag sit on artwork, never on the page, so neither follows the theme: the
    thing behind them is a photograph either way. Each is one fixed plate with the figures in
    the colour that reads on it, and a shadow to separate the plate from a pale poster. */
@@ -514,7 +515,18 @@ footer input { font: inherit; font-size: 0.85rem; padding: 0.3rem 0.45rem;
   .grid { grid-template-columns: repeat(3, 1fr); gap: 0.45rem 0.35rem; }
   .card h3, .card p { display: none; }
   .card .open { gap: 0; }
-  .art .stand { font-size: 1.1rem; }
+  /* No name shows under a poster at this width, so the stand-in of a card is the title of the
+     show and not its initials. Five lines stay clear of the count and the tag in the smallest
+     box, and a longer title ends in an ellipsis. The shadow separates small letters from the
+     palest colours of the stand-in. */
+  .art .stand { display: none; }
+  .art .name {
+    position: absolute; inset: 50% 0.3rem auto; transform: translateY(-50%);
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden;
+    font-size: 0.72rem; font-weight: 600; line-height: 1.25; text-align: center;
+    overflow-wrap: anywhere; color: rgba(255, 255, 255, 0.92);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  }
   .badge { min-width: 1.2rem; height: 1.2rem; font-size: 0.68rem; }
 
   /* The masthead has to hold four things on one line, so search keeps its glyph and drops the

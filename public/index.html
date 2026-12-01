@@ -348,6 +348,16 @@
             <button class="open" @click="look(show.id)">
               <span class="art" :style="`--hue:${hue(show)}`">
                 <span class="stand" x-text="initials(show)"></span>
+                <!-- The stylesheet shows one written title at each width: this one in the
+                 stand-in at 600px and below, the h3 above 600px. A poster names the show to
+                 a screen reader with its alt text, whether or not the poster loads. A card
+                 with a poster hides the written title from the screen reader, so the show is
+                 named one time. -->
+                <span
+                  class="name"
+                  :aria-hidden="!!tile(show)"
+                  x-text="title(show)"
+                ></span>
                 <template x-if="tile(show)">
                   <img
                     :src="tile(show)"
@@ -373,7 +383,7 @@
                   ><i :style="`width:${through(show)}%`"></i
                 ></span>
               </span>
-              <h3 x-text="title(show)"></h3>
+              <h3 :aria-hidden="!!tile(show)" x-text="title(show)"></h3>
               <p
                 :class="{ reason: tab === 'discover' }"
                 x-text="caption(show)"
