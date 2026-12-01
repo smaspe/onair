@@ -2,7 +2,7 @@ import {
   episodesBehind,
   episodesWatched,
   isEnded,
-} from "./js/model/progress.js";
+} from "./progress.js";
 
 // Every state a tracked show can be in. Having something to watch is two of them, because a
 // show you are part way through and a show you have never opened are different decisions.
@@ -52,7 +52,7 @@ const filed = (show) => {
 // Anything older is not news and files by title with the rest.
 const WEEK = 7;
 
-const daysSince = (show) => {
+export const daysSince = (show) => {
   if (!show.last?.airDate) return null;
   const days = Math.round(
     (new Date().setHours(0, 0, 0, 0) -

@@ -23,7 +23,14 @@ import {
   titleAt,
   today,
 } from "./js/model/progress.js";
-import { STATES, groupsOf, stateOf, titleOf, totalEpisodes } from "./state.js";
+import {
+  STATES,
+  daysSince,
+  groupsOf,
+  stateOf,
+  titleOf,
+  totalEpisodes,
+} from "./js/model/state.js";
 
 // Written out where there is room for it, and shortened where there is not. `S01E02` is a
 // database key, not something to read.
@@ -50,10 +57,7 @@ const aired = (date) =>
     year: "numeric",
   });
 
-// How long ago, for a date inside the last week. `airs` says the same thing forwards.
-const since = (date) =>
-  Math.round((new Date().setHours(0, 0, 0, 0) - dayOf(date)) / 86400000);
-
+// How long ago, for a count of days. `airs` says the same thing forwards.
 const ago = (days) => {
   if (days <= 0) return "today";
   if (days === 1) return "yesterday";
@@ -250,9 +254,8 @@ const shelf = () => ({
     if (this.tab === "comingUp" && show.upcoming?.length)
       return { say: airs(show.upcoming[0].airDate), kind: "" };
 
-    if (!show.last?.airDate) return null;
-    const days = since(show.last.airDate);
-    return days >= 0 && days <= 7 ? { say: ago(days), kind: "new" } : null;
+    const days = daysSince(show);
+    return days === null ? null : { say: ago(days), kind: "new" };
   },
 
   // Which of your shows put a suggestion on the shelf. A caption under a poster has room for
@@ -478,11 +481,8 @@ const shelf = () => ({
     );
   },
 
+  // The open show closes.
   shut() {
-    // A dialog on top closes first, and the show under it stays open. The browser closes a
-    // dialog on Escape too, but a search field with text takes that Escape to empty itself.
-    if (this.joining) return (this.joining = false);
-    if (this.finding) return (this.finding = false);
     if (placeOf(location.hash).tab) return;
 
     // A show the app opened closes by going back to the entry before it. A show opened from
@@ -577,7 +577,15 @@ const shelf = () => ({
     this.arrive();
 
     addEventListener("keydown", (event) => {
-      if (event.key === "Escape") this.shut();
+      // Escape closes what is on top. The browser asks the sheet to close with a `cancel`
+      // event. Search and sync are closed here, and the browser is told to do nothing more:
+      // a search field would empty itself, and the browser would then ask the sheet under
+      // the dialog to close too. Search opens over sync, so search closes first.
+      if (event.key === "Escape" && (this.finding || this.joining)) {
+        event.preventDefault();
+        if (this.finding) this.finding = false;
+        else this.joining = false;
+      }
       if ((event.metaKey || event.ctrlKey) && event.key === "k") {
         event.preventDefault();
         this.find();
