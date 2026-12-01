@@ -87,7 +87,9 @@ is a set and not a position. The Worker stores each episode once and in order, a
 season with no episode. A show with no mark has an empty object.
 
 `marked_at` is when the reader last marked an episode of that show as watched, as the device
-states it. It follows marks and not clears, and it is null for a show with no mark. **Nothing
+states it. A write states the time in any form of ISO 8601 that has an offset, and the Worker
+stores it in the form `Date.prototype.toISOString` writes, so two stored times are in order as
+text. It follows marks and not clears, and it is null for a show with no mark. **Nothing
 reads this column yet.** It is stored so that a later feature can order shows by how recently
 they were watched, which no other column answers.
 

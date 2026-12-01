@@ -62,11 +62,20 @@ const marksOf = (watched) => {
   return marks;
 };
 
-// The form `Date.prototype.toISOString` writes. Two such times are in order as text.
-const isDate = (value) =>
-  typeof value === "string" &&
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value) &&
-  !Number.isNaN(Date.parse(value));
+// A time that a body states in any form of ISO 8601 with an offset, in the form
+// `Date.prototype.toISOString` writes. Two times in that form are in order as text. Nothing when
+// the value is not such a time.
+const timeOf = (value) => {
+  if (typeof value !== "string") return null;
+  try {
+    return Temporal.Instant.from(value).toString({ fractionalSecondDigits: 3 });
+  } catch (failure) {
+    // `Temporal.Instant.from` throws a RangeError for text that is not a time. Any other
+    // failure is a fault of the Worker and not of the body.
+    if (failure instanceof RangeError) return null;
+    throw failure;
+  }
+};
 
 const isRating = (value) => Number.isInteger(value) && value >= 1 && value <= 10;
 
@@ -83,13 +92,14 @@ const changeOf = (body) => {
   const marks = marksOf(body.watched);
   const { markedAt = null, rating = null, dropped } = body;
   if (!marks || typeof dropped !== "boolean") return null;
-  if (markedAt !== null && !isDate(markedAt)) return null;
+  const marked = markedAt === null ? null : timeOf(markedAt);
+  if (markedAt !== null && !marked) return null;
   if (rating !== null && !isRating(rating)) return null;
 
   return {
     base,
     watched: JSON.stringify(marks),
-    marked_at: markedAt,
+    marked_at: marked,
     rating,
     dropped: Number(dropped),
     deleted: 0,

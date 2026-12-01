@@ -94,9 +94,10 @@ Deployed at <https://onair.smaspe.workers.dev>. See `cloudflare.md`.
 npm run test
 ```
 
-The tests run on `node --test` and have no dependency. They need Node 22.13 or later: the
-Worker's routes are tested against the SQLite that Node contains, built from the file in
-`migrations/`.
+The tests run on `node --test` and have no dependency. The Worker's routes are tested against
+the SQLite that Node contains, built from the file in `migrations/`. The Worker reads a time
+with `Temporal`, which Node has only with the flag `--harmony-temporal`, so the script passes
+that flag. The tests pass on Node 26.13.
 
 ### The service worker while you work
 

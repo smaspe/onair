@@ -3,6 +3,10 @@
   "main": "worker/index.js",
   "compatibility_date": "2026-09-01",
 
+  // The sync routes read the time of a mark with `Temporal.Instant`. The runtime has Temporal
+  // by default from the compatibility date 2026-12-01, and needs this flag before that date.
+  "compatibility_flags": ["temporal"],
+
   // public/ holds the site and nothing else, so every file under it is meant to be public and
   // nothing wrangler writes while it serves is inside the tree it watches. Only /api/* reaches
   // the Worker; every other path is served straight from a file, which costs no request

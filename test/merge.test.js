@@ -30,6 +30,17 @@ test("the progress of a show is its four fields, and a show with no mark has an 
   assert.deepEqual(progressOf({ id: 7 }).watched, {});
 });
 
+// The Worker takes a time in one form only. A show that this browser read from Postgres, or
+// from a backup file, states its time in another form.
+test("the time of a mark is stated in the form the Worker takes", () => {
+  const at = (markedAt) => progressOf({ id: 7, markedAt }).markedAt;
+
+  assert.equal(at("2026-09-17T18:10:42.123456+00:00"), "2026-09-17T18:10:42.123Z");
+  assert.equal(at("2026-09-17T20:10:42+02:00"), "2026-09-17T18:10:42.000Z");
+  assert.equal(at("2026-09-17T18:10:42.123Z"), "2026-09-17T18:10:42.123Z");
+  assert.equal(at("yesterday"), null);
+});
+
 // With no base, nobody knows which side changed what. This is the rule of a browser that joins
 // a library and adds its shows to it.
 test("with no base, the marks of both sides are kept", () => {

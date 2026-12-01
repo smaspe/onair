@@ -11,10 +11,18 @@ const marksOf = (watched = {}) =>
       .filter(([, episodes]) => episodes.length),
   );
 
+// A time in the form `Date.prototype.toISOString` writes, which is the one form the Worker
+// takes. A show can state its time in another form: a backup file states it as any text. Text
+// that is not a time states no time.
+const timeOf = (text) => {
+  const time = Date.parse(text);
+  return Number.isNaN(time) ? null : new Date(time).toISOString();
+};
+
 // What a show or a row states about the reader. This is what a write sends.
 export const progressOf = (show) => ({
   watched: marksOf(show.watched),
-  markedAt: show.markedAt ?? null,
+  markedAt: timeOf(show.markedAt),
   rating: show.rating ?? null,
   dropped: Boolean(show.dropped),
 });

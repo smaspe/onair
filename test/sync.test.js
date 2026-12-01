@@ -69,6 +69,17 @@ test("the episodes of a season are stored once each, in order", async () => {
   assert.deepEqual(row.watched, { 2: [1, 3] });
 });
 
+test("a time in any form of ISO 8601 is stored in one form", async () => {
+  const { binding } = openDatabase();
+  const stored = async (id, markedAt) =>
+    (await call(binding, "PUT", `/api/sync/${id}`, { body: progress({ markedAt }) })).row
+      ?.markedAt;
+
+  assert.equal(await stored(1, "2026-09-17T18:10:42.123456+00:00"), "2026-09-17T18:10:42.123Z");
+  assert.equal(await stored(2, "2026-09-17T20:10:43+02:00"), "2026-09-17T18:10:43.000Z");
+  assert.equal(await stored(3, "2026-09-17T18:10:44.5Z"), "2026-09-17T18:10:44.500Z");
+});
+
 test("the row is stored under the SHA-256 of the code, and the code is not stored", async () => {
   const { binding, sqlite } = openDatabase();
 
