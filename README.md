@@ -66,7 +66,7 @@ are the files the browser runs. One Cloudflare Worker in `worker/` serves them a
 | `public/vendor/` | Alpine 3.17.0 as esm.sh builds it, Hanken Grotesk v12 from Google Fonts, and their licences |
 | `worker/` | The static files, the `/api` proxy and the sync routes |
 | `migrations/` | The D1 table of the sync routes |
-| `test/` | The tests of the sync routes, the sync code and the merge rules |
+| `test/` | The tests of the sync routes, the sync code, the merge rules and the file list of the service worker |
 
 ## Running it
 
