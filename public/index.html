@@ -314,9 +314,11 @@
                 </template>
               </span>
               <span>
-                <b x-text="row.name"></b>
+                <!-- The reader types the name of the show in their own language, so that name
+                 follows the title when the two differ. -->
+                <b x-text="title(row)"></b>
                 <span
-                  x-text="`${row.year} · ${row.seasonTotal ?? '?'} seasons`"
+                  x-text="[translated(row), row.year, `${row.seasonTotal ?? '?'} seasons`].filter(Boolean).join(' · ')"
                 ></span>
               </span>
               <!-- A result you already track, so that searching for a show twice does not read
@@ -394,7 +396,7 @@
                 <template x-if="tile(show)">
                   <img
                     :src="tile(show)"
-                    :alt="show.name"
+                    :alt="title(show)"
                     loading="lazy"
                     @load="$el.classList.add('here')"
                     x-init="$el.complete && $el.naturalWidth && $el.classList.add('here')"
