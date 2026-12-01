@@ -1,7 +1,10 @@
 const WATCHED_KEY = "onair.watched";
-// Which shows have a change the table has not taken. The change itself is not stored here. The
+// Which shows have a change the library has not taken. The change itself is not stored here. The
 // shows are, so a show is read from them and sent as it stands when the connection returns.
 const WAITING_KEY = "onair.waiting";
+// The sync code of this browser, and each row of its library as the Worker last answered it.
+// A browser with no code has no library: its shows are in this browser only.
+const SYNC_KEY = "onair.sync";
 
 // The whole of what is worth keeping: which episodes you watched, when you last marked one,
 // what you make of the show, and whether you dropped it. Everything else about a show comes
@@ -59,6 +62,11 @@ export const loadWaiting = () => read(WAITING_KEY);
 
 export const saveWaiting = (waiting) =>
   localStorage.setItem(WAITING_KEY, JSON.stringify(waiting));
+
+export const loadSync = () => ({ code: null, rows: {}, ...read(SYNC_KEY) });
+
+export const saveSync = (code, rows) =>
+  localStorage.setItem(SYNC_KEY, JSON.stringify({ code, rows }));
 
 // What a backup contains: the watch data, and nothing that TMDB can say again.
 export const exportWatched = () =>

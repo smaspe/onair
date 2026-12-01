@@ -46,8 +46,9 @@ are the files the browser runs. One Cloudflare Worker in `worker/` serves them a
 - **Show data comes from TMDB and is never stored.** Only the watch progress is kept, so every
   load asks TMDB what a show is. This is why the service worker below matters.
 - **The watch progress is stored in `localStorage`**, with export and import beneath the shelf.
-- **Signing in adds a second copy** in Supabase, one row per show. A realtime subscription
-  keeps open tabs level, and a change that cannot be sent is remembered until it can be.
+- **A sync code adds a second copy** in a Cloudflare D1 database, one row per show. Every
+  browser that has the code reads and writes the same rows, and a change that cannot be sent is
+  remembered until it can be.
 - **A service worker stores the page, the TMDB answers and the artwork**, so a browser with no
   network still has a shelf rather than a list of ids.
 
@@ -57,9 +58,11 @@ are the files the browser runs. One Cloudflare Worker in `worker/` serves them a
 | `public/shelf.js` | The component: tabs, the sheet, search, the theme |
 | `public/state.js` | What state a show is in, and how titles are filed |
 | `public/sw.js` | The three caches, and noticing a newer version |
-| `public/js/` | The library, the account, TMDB, Supabase, export and import |
-| `public/js/model/` | Progress arithmetic, and the recommendation formula |
-| `worker/` | The static files and the `/api` proxy |
+| `public/js/` | The library, the sync dialog, TMDB, the sync routes, export and import |
+| `public/js/model/` | Progress arithmetic, the sync code, the merge rules, and the recommendation formula |
+| `worker/` | The static files, the `/api` proxy and the sync routes |
+| `migrations/` | The D1 table of the sync routes |
+| `test/` | The tests of the sync routes, the sync code and the merge rules |
 
 ## Running it
 
@@ -76,7 +79,24 @@ key in `.dev.vars`, which git ignores:
 TMDB_KEY=your-tmdb-v3-key
 ```
 
+The sync routes store their rows in a D1 database. Wrangler keeps a local one under
+`.wrangler/`, and the table has to be made in it once:
+
+```bash
+npx wrangler d1 migrations apply onair --local
+```
+
 Deployed at <https://onair.smaspe.workers.dev>. See `cloudflare.md`.
+
+### Tests
+
+```bash
+npm run test
+```
+
+The tests run on `node --test` and have no dependency. They need Node 22.13 or later: the
+Worker's routes are tested against the SQLite that Node contains, built from the file in
+`migrations/`.
 
 ### The service worker while you work
 
@@ -134,7 +154,8 @@ does not suit the social card, which is not.
 ## Documents
 
 **[architecture/](architecture/README.md)** is where to start. It shows what the system looks
-like and indexes the hosting, the TMDB proxy, the user data and the recommendation formula.
+like and indexes the hosting, the TMDB proxy, the user data, the sync code and the
+recommendation formula.
 
 ## Credits
 

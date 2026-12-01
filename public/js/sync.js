@@ -1,113 +1,46 @@
-import { client } from "./supabase.js";
+// The sync routes of the Worker on this origin. A library is the rows stored under one sync
+// code: one row per show, so two devices that mark two different shows write two different
+// rows.
+const PATH = "/api/sync";
 
-// The table behind a signed-in library. One row per show per user, so two devices that mark
-// two different shows write two different rows and Postgres settles them on its own.
-const TABLE = "progress";
+// The code is sent in a header and never in an address. An address is written to the history of
+// the browser and to the logs of every server it reaches.
+const signed = (code) => ({ authorization: `Bearer ${code}` });
 
-let userId = null;
-
-// `updated_at` is left out on purpose: the table sets it from one clock, so a device with a
-// wrong clock cannot win a conflict.
-const rowOf = (show) => ({
-  user_id: userId,
-  show_id: Number(show.id),
-  // A show TMDB has not answered for yet states no set. Null says so. Writing an empty object
-  // would tell another device that every episode was cleared.
-  watched: show.watched ?? null,
-  rating: show.rating,
-  dropped: show.dropped,
-  deleted_at: null,
-  // A show nobody has marked has no time to state. The column is left out rather than sent as
-  // null: a row that exists keeps the time it has, and a new row takes the table's own clock.
-  ...(show.markedAt ? { marked_at: show.markedAt } : {}),
-});
-
-// What a row says about a show. Everything else about it comes from TMDB.
-//
-// An empty set means the reader cleared every episode, and that is applied. A row that states
-// no set at all leaves the set on this device alone, and this browser sends it one. The two are
-// told apart by null and not by emptiness: an empty object is true in a condition, so testing
-// the object itself gets this backwards.
-export const watchedOf = (row) => ({
-  rating: row.rating,
-  dropped: row.dropped,
-  markedAt: row.marked_at,
-  ...(row.watched == null ? {} : { watched: row.watched }),
-});
-
-// Runs once with the session read back from storage, and again on every sign in and sign out.
-export const onSession = async (handle) => {
-  const supabase = await client();
-  supabase.auth.onAuthStateChange((_, session) => {
-    userId = session?.user?.id ?? null;
-    handle(userId);
-  });
+// Every row of the library, the rows of removed shows included.
+export const pull = async (code) => {
+  const response = await fetch(PATH, { headers: signed(code) });
+  if (!response.ok) throw new Error("sync-error-" + response.status);
+  return (await response.json()).rows;
 };
 
-export const pull = async () => {
-  const supabase = await client();
-  const { data, error } = await supabase.from(TABLE).select();
-  if (error) throw error;
-  return data;
+// One row, written or removed. The Worker takes the write only when `body.base` is the row as
+// the library has it. The answer contains the row as the library now has it, and `took` says
+// whether that is the row this call wrote. There is no answer when the Worker could not be
+// reached or refused the body.
+export const push = async (code, id, body) => {
+  try {
+    const response = await fetch(`${PATH}/${id}`, {
+      method: "PUT",
+      headers: { ...signed(code), "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (response.ok || response.status === 409)
+      return { took: response.ok, row: (await response.json()).row };
+    console.error("onair: the library refused a change —", response.status);
+  } catch (failure) {
+    console.error("onair: a change did not reach the library —", failure.message);
+  }
+  return null;
 };
 
-// One write at a time for each show. Two writes that overlap on the wire arrive in either
-// order and the row keeps the one that lands last, which is not always the last one made. The
-// row then comes back over the subscription and carries that older progress to every device.
+// One write at a time for each show. A write states the row it last saw, so the second of two
+// writes has to wait for the answer to the first.
 const writing = new Map();
 
-const inTurn = (id, write) => {
+export const inTurn = (id, write) => {
   const key = Number(id);
   const next = (writing.get(key) ?? Promise.resolve()).then(write);
   writing.set(key, next);
   return next;
-};
-
-// Whether the change reached the table. A query is thenable but is not a Promise, so it is
-// adopted before it can be caught: it answers with an error of its own, and rejects only when
-// the request never left.
-const reached = async (request) => {
-  const { error } = await Promise.resolve(request).catch((failure) => ({
-    error: failure,
-  }));
-  if (error) console.error("onair: a change did not reach the table —", error.message);
-  return !error;
-};
-
-// A signed-out reader keeps everything in the browser, so there is nothing for these two to
-// send and nothing for the caller to send again later.
-export const push = async (show) => {
-  if (!userId || !show) return true;
-  const supabase = await client();
-  return inTurn(show.id, () => reached(supabase.from(TABLE).upsert(rowOf(show))));
-};
-
-// A row that is removed outright lets a second device write the show back. The tombstone
-// stays, and every read passes over it.
-export const bury = async (id) => {
-  if (!userId) return true;
-  const supabase = await client();
-  return inTurn(id, () =>
-    reached(
-      supabase
-        .from(TABLE)
-        .update({ deleted_at: new Date().toISOString() })
-        .eq("show_id", id),
-    ),
-  );
-};
-
-// What another device writes, as it writes it. A tab left open for a week would otherwise
-// hold stale progress and write a lower episode number over a higher one.
-export const follow = async (handle) => {
-  const supabase = await client();
-  supabase
-    .channel(TABLE)
-    .on(
-      "postgres_changes",
-      { event: "*", schema: "public", table: TABLE },
-      // A row removed outright arrives with nothing in it, and names no show to apply it to.
-      ({ new: row }) => row?.show_id && handle(row),
-    )
-    .subscribe();
 };

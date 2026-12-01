@@ -1,6 +1,5 @@
-# Runbooks. They carry the account references, so they stay on this machine.
+# The runbook. It contains the account references, so it stays on this machine.
 cloudflare.md
-supabase.md
 
 # The TMDB key, for `wrangler dev`. Cloudflare holds the deployed one as a secret.
 .dev.vars

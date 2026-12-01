@@ -18,7 +18,7 @@ So offline needs two separate things, and they fail in different directions:
 | | Problem | Answer |
 | --- | --- | --- |
 | Reading | TMDB cannot be asked what a show is | the service worker keeps the answers |
-| Writing | Supabase cannot be told what changed | the browser records which shows have an unsent change |
+| Writing | the library cannot be told what changed | the browser records which shows have an unsent change |
 
 ## What is stored, and where
 
@@ -28,6 +28,7 @@ flowchart TB
     subgraph ls["localStorage"]
       watched["onair.watched<br/>the set, the rating, the dropped flag"]
       waiting["onair.waiting<br/>ids with an unsent change"]
+      sync["onair.sync<br/>the sync code, and each row as the Worker last answered it"]
       theme["onair.theme"]
     end
     subgraph cs["Cache Storage, filled by the service worker"]
@@ -42,10 +43,14 @@ flowchart TB
   data --> memory
   memory --> watched
   memory --> waiting
+  memory --> sync
 ```
 
 `localStorage` is the truth about the reader. Cache Storage is a copy of what TMDB and the
 Worker said, and can be deleted at any time with no loss.
+
+The last two keys exist only in a browser that has a sync code. [user-data.md](user-data.md)
+says what a sync code and a library are.
 
 ## Reading
 
@@ -59,7 +64,7 @@ flowchart LR
   nav -->|"/api/..."| data["onair-data"]
   nav -->|"/api/search/..."| net["Network only"]
   nav -->|"a poster"| art["onair-art"]
-  nav -->|"Supabase"| net
+  nav -->|"/api/sync"| net
 
   shell --> keep["Answer from the copy held"]
   data --> swr["Answer from the copy held,<br/>fetch a newer one for next time"]
@@ -87,13 +92,18 @@ so the worker does it at most once a minute however often the pages ask.
 
 A search is not cached. It is typed once and the answer is never wanted again.
 
+The rows of a library are not cached. Every answer of `/api/sync` says `no-store`, and the
+worker stores no answer that says so: the rows belong to one sync code and change with every
+write. The copy a browser needs with no network is the shelf in `localStorage`.
+
 Posters are answered from the copy held and fetched only once, because a TMDB image address
 names a size and a file that do not change.
 
 ## Writing
 
-A change is written to `localStorage` first and sent to the table second. When the second half
-fails, the show id is added to `onair.waiting`, against the word for the write it still needs:
+A change is written to `localStorage` first and sent to the library second. When the second
+half fails, the show id is added to `onair.waiting`, against the word for the write it still
+needs:
 
 ```json
 { "136315": "push", "1408": "gone" }
@@ -107,24 +117,24 @@ sequenceDiagram
   participant U as Reader
   participant L as library
   participant S as localStorage
-  participant T as Supabase
+  participant T as Worker
 
   U->>L: mark episode 11 watched
   L->>S: onair.watched, episode 11
-  L->>T: upsert
+  L->>T: PUT /api/sync/136315
   T--xL: no connection
   L->>S: onair.waiting, show 136315 needs a push
   Note over U: the masthead reads 1 waiting
 
   U->>L: mark episode 12 watched
   L->>S: onair.watched, episode 12
-  L->>T: upsert
+  L->>T: PUT /api/sync/136315
   T--xL: no connection
   L->>S: onair.waiting, show 136315 needs a push
   Note over S: still one entry, not two
 
   Note over L: the connection returns
-  L->>T: upsert episode 12
+  L->>T: PUT /api/sync/136315, episodes 11 and 12
   T-->>L: taken
   L->>S: onair.waiting is empty
   Note over U: the masthead reads Synced
@@ -148,50 +158,53 @@ whole of what there is to remember about it.
 ### Why a separate key and not a field on the show
 
 `onair.watched` is filtered to a fixed set of fields on every write, and those same fields are
-what the backup file contains and what the table row contains. One more for "not sent yet" would
-follow the show into the export and into Postgres, where it means nothing: whether *this*
-browser managed to reach the table is a fact about the browser, not about the show.
+what the backup file contains and what a row of the library contains. One more for "not sent
+yet" would follow the show into the export and into the library, where it means nothing:
+whether *this* browser managed to reach the library is a fact about the browser, not about the
+show.
 
-Keeping it in `onair.waiting` also means a reader who never signs in never writes the key at
+Keeping it in `onair.waiting` also means a reader with no sync code never writes the key at
 all.
 
 ### The order matters
 
-The list is emptied when the browser fires `online`, and again on every sign in — and on sign
-in **it runs before the pull**:
+The browser reads the library when the page opens, when the tab becomes visible, and when the
+browser fires `online`. Every read **sends the list first**:
 
 ```mermaid
 sequenceDiagram
   participant L as library
-  participant T as Supabase
+  participant T as Worker
 
-  Note over L: sign in
-  L->>T: send everything in onair.waiting
+  Note over L: the page opens, the tab becomes visible, or the network returns
+  L->>T: send every show in onair.waiting
   L->>T: read every row
   T-->>L: rows
-  L->>L: rows overwrite the shelf
-  L->>T: send every show the table did not have
+  L->>L: take each row that is newer than the row last seen
+  L->>T: send every show the library has no row for
 ```
 
-Reversing the first two steps loses data. The pull overwrites the shelf with the table's rows,
-so a change that never left would be replaced by the older value it was meant to supersede —
-and then sent back up over itself.
+The unsent changes go first, so the rows that come back already contain them. A show whose
+write fails again stays in the list, and the read leaves that show alone: its row is older
+than the change this browser made.
 
-The last step is the same mechanism for a different case. A library built with no account has
-no row in the table for any show, so the first sign in sends all of them.
+The last step is for a show that is on the shelf and not in the library. The browser that
+makes a sync code sends every show it has in the same way.
 
 ## What this does not do
 
-**It does not keep a history.** One entry per show, and that entry is one word. If a show is marked
-five times offline, the table learns the fifth value and never learns that the first four
-happened. For watch progress that is the right answer — the question is "where am I", not "how
-did I get here" — but it does mean the app cannot answer "when did I watch this".
+**It does not keep a history.** One entry per show, and that entry is one word. If a show is
+marked five times offline, the library learns the fifth value and never learns that the first
+four happened. For watch progress that is the right answer — the question is "where am I", not
+"how did I get here" — but it does mean the app cannot answer "when did I watch this".
 
-**It does not resolve conflicts.** A change sent late overwrites the row for that show. Two devices editing the same show while one is offline is settled by whoever writes
-last, which is the same rule the table already uses. The realtime subscription keeps open tabs
-level, but it cannot help a tab that was not listening.
+**It does not order the changes of two devices by the time they were made.** A change that is
+sent late is not written over a newer row: the Worker refuses it, and the browser makes the
+change again on the row the library has. [user-data.md](user-data.md) has the rules. When two
+devices change the rating or the dropped flag of the same show, the device that sends last
+wins.
 
 **It does not survive a cleared browser.** `localStorage` is the only copy of an unsent change.
 
-**Signed out, nothing waits.** There is no table to be behind, so the writes that fail are the
-ones that were never attempted, and the count stays at zero.
+**With no sync code, nothing waits.** There is no library to be behind, so no write is
+attempted and the count stays at zero.

@@ -10,7 +10,7 @@
   --signal: #9a6206;
   --shade: rgba(17, 23, 26, 0.08);
   --danger: #b8402f;
-  /* The height of a control in the masthead. Search, the account and the theme are one row of
+  /* The height of a control in the masthead. Search, sync and the theme are one row of
      actions, and a row of actions is one height. */
   --act: 2.25rem;
 }
@@ -64,7 +64,7 @@ button { font: inherit; border: 0; background: none; color: inherit; cursor: poi
 .grow { flex: 1; }
 
 /* ---- masthead ---- */
-/* The masthead stays put, so the account and the search are never scrolled past. */
+/* The masthead stays put, so sync and the search are never scrolled past. */
 header {
   position: sticky; top: 0; z-index: 20;
   border-bottom: 1px solid var(--rule); background: var(--panel);
@@ -461,7 +461,7 @@ footer input { font: inherit; font-size: 0.85rem; padding: 0.3rem 0.45rem;
   color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, var(--panel));
 }
 
-/* Signed out it is an offer, signed in it is a state. Same slot, same modal behind it. */
+/* With no sync code it is an offer, with a code it is a state. Same slot, same modal behind it. */
 .acct {
   border: 1px solid var(--accent); border-radius: 6px; padding: 0 0.8rem;
   font-size: 0.9rem; color: var(--accent);
@@ -472,7 +472,7 @@ footer input { font: inherit; font-size: 0.85rem; padding: 0.3rem 0.45rem;
   color: var(--mute); border-color: var(--rule); background: var(--ground);
 }
 .acct.on:hover { color: var(--ink); }
-/* Work this browser holds that the table has not taken. The same colour as the count on a
+/* Changes in this browser that the library has not taken. The same colour as the count on a
    poster, because both say the same thing: there is something here you have not dealt with. */
 .acct.on.late {
   color: var(--signal); border-color: var(--signal);
@@ -489,9 +489,18 @@ footer input { font: inherit; font-size: 0.85rem; padding: 0.3rem 0.45rem;
   text-wrap: balance; padding-right: 2rem;
 }
 .gate .why { margin: 0 0 1.2rem; color: var(--mute); font-size: 0.9rem; }
-.gate .shut { background: var(--ground); color: var(--mute); }
+.gate .shut { position: absolute; background: var(--ground); color: var(--mute); }
 .gate .shut:hover { color: var(--ink); }
-.gate form { display: flex; flex-direction: column; gap: 0.8rem; }
+.gate form { display: flex; flex-direction: column; gap: 0.8rem; margin-top: 1.2rem; }
+/* The code is read from this screen and typed on another, so every character is the same
+   width, and one press selects all of it. */
+.gate .code {
+  margin: 0 0 1rem; padding: 0.6rem; text-align: center; user-select: all;
+  font: 600 0.92rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.03em;
+  overflow-wrap: anywhere; color: var(--ink);
+  background: var(--ground); border: 1px solid var(--rule); border-radius: 6px;
+}
+.gate .link { color: inherit; text-decoration: underline; }
 .gate label {
   display: flex; flex-direction: column; gap: 0.3rem;
   font-size: 0.68rem; font-weight: 600; letter-spacing: 0.13em;
@@ -538,7 +547,7 @@ footer input { font: inherit; font-size: 0.85rem; padding: 0.3rem 0.45rem;
   .find { width: var(--act); padding-inline: 0; justify-content: center; }
   .find svg { width: 1.15rem; height: 1.15rem; }
   /* Three squares of the full height do not fit beside the wordmark, the search and the
-     account. A segment keeps the height a thumb needs and gives back the width. */
+     sync button. A segment keeps the height a thumb needs and gives back the width. */
   .lamp { width: 2.25rem; }
 
   /* The last tab fades out at the edge rather than being cut off, so a clipped word reads as

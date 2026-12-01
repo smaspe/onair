@@ -1,12 +1,14 @@
 # Hosting
 
-Cloudflare serves the page and proxies TMDB. One Worker does both jobs.
+Cloudflare serves the page, proxies TMDB and stores the libraries. One Worker does all three
+jobs.
 
-## Cloudflare Worker has two jobs
+## One Worker, one origin
 
 A Worker can hold a directory of static files and run code. A request that matches a file is
 served from the file and never runs the Worker. A request that matches a route in
-`run_worker_first` runs the Worker instead.
+`run_worker_first` runs the Worker instead. Under `/api`, the Worker answers `/api/sync` from
+the database and forwards the other paths to TMDB.
 
 ```jsonc
 "assets": {
@@ -23,6 +25,24 @@ That puts the page and its API on one origin. Three things follow:
 - **One deploy and one address.** The page and the proxy cannot drift apart.
 - **Static files are free.** They do not count against the Workers request limit.
 
+## The database
+
+The rows of every library are in one D1 database, `onair`, which the Worker reaches through
+the binding of the same name. [user-data.md](user-data.md) has the schema and the routes.
+
+```jsonc
+"d1_databases": [
+  { "binding": "onair", "database_name": "onair" }
+]
+```
+
+The id of the database is not in the repository. Wrangler finds the database by its name when
+it deploys and when it applies a migration.
+
+A file in `migrations/` is applied with `wrangler d1 migrations apply onair --remote`. A deploy
+does not apply it, so a migration that the Worker code needs is applied before that code is
+deployed.
+
 ## Caching
 
 | Tier | Lives in | Skips | Controlled by |
@@ -34,8 +54,12 @@ That puts the page and its API on one origin. Three things follow:
 
 Workers Cache runs **in front of** the Worker, so a hit returns the response and the code
 never executes. The cache key is the request path, the entrypoint, `ctx.props` and the Worker
-version, so every deploy starts with a cold cache. The key holds no `Authorization` header,
-which is consistent with an endpoint that does not authenticate.
+version, so every deploy starts with a cold cache. The key contains no `Authorization` header.
+That fits the TMDB proxy, which does not authenticate.
+
+The sync routes are in none of these tiers. A request for them has an `Authorization` header,
+and Workers Cache does not answer such a request from the cache. Every answer of the routes
+also says `no-store`, which the browser cache and the service worker obey.
 
 A hit still counts as a request against the Workers quota. It saves the CPU time and the call
 to TMDB. **Only the browser cache removes a request from that count.**
@@ -51,7 +75,12 @@ keeps and how it decides is in [offline.md](offline.md).
 
 The free plan gives 100,000 requests a day and 10ms of CPU per invocation. A user who opens
 the app a few times a day costs roughly 2,400 requests a month once the browser cache is
-working, so the limit is around two hundred regular users away.
+working, so the limit is around two hundred regular users away. That figure does not include
+the sync routes: a browser with a sync code makes one request for each read of its library and
+one for each change, and no cache removes them.
+
+D1 on the free plan gives 5 million rows read and 100,000 rows written a day, and 500 MB for
+one database.
 
 ## Address
 

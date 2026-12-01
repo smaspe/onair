@@ -1,13 +1,17 @@
 import {
   blank,
   loadShows,
+  loadSync,
   loadWaiting,
   saveShows,
+  saveSync,
   saveWaiting,
 } from "./storage.js";
 import { episodesOf, fetchRecord } from "./tmdb.js";
 import { significantSpecials } from "./tvmaze.js";
-import { bury, follow, onSession, pull, push, watchedOf } from "./sync.js";
+import { inTurn, pull, push } from "./sync.js";
+import { newCode } from "./model/code.js";
+import { isLevel, merge, progressOf, reconcile } from "./model/merge.js";
 import {
   episodesWatched,
   knowsNamedSeasons,
@@ -20,9 +24,20 @@ import {
 export const library = {
   shows: loadShows(),
 
-  // The shows whose last change did not reach the table, each against the write it still needs.
-  // The change itself is not stored: a show in this list is sent as it now stands.
+  // The sync code of this browser, or nothing: a browser with no code keeps its shows to
+  // itself and sends nothing.
+  code: loadSync().code,
+
+  // Each row of the library as the Worker last answered it. A write states the row it last
+  // saw, and a conflict is settled against it.
+  seen: loadSync().rows,
+
+  // The shows whose last change did not reach the library, each against the write it still
+  // needs. The change itself is not stored: a show in this list is sent as it now stands.
   waiting: loadWaiting(),
+
+  // The shows with a write on its way, each against the number of those writes.
+  sending: {},
 
   get unsent() {
     return Object.keys(this.waiting).length;
@@ -34,99 +49,178 @@ export const library = {
 
   init() {
     if (Object.keys(this.shows).length) this.ready = this.refresh();
-    addEventListener("online", () => this.catchUp());
 
-    let following = false;
-    onSession((userId) => {
-      if (!userId) return;
-      this.adopt().catch(() => {
-        /* keep what the browser holds until the next sign in */
+    // Another device changes the library while this page is out of sight or out of reach, so
+    // the library is read when the page comes back from either.
+    const level = () =>
+      this.level().catch(() => {
+        /* keep what the browser has until the next read */
       });
-      if (following) return;
-      following = true;
-      follow((row) => this.accept(row));
+    addEventListener("online", level);
+    addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") level();
     });
+    level();
   },
 
-  // Signing out leaves the device with nothing of that account on it. The table keeps the
-  // library, and signing in again brings it back.
-  forget() {
-    this.shows = {};
-    this.waiting = {};
+  keep() {
     saveShows(this.shows);
-    saveWaiting(this.waiting);
+    saveSync(this.code, this.seen);
   },
 
-  // Whether the table took the change, and what to do again if it did not.
-  settle(id, took, how) {
-    if (took) delete this.waiting[id];
-    else this.waiting[id] = how;
+  // This browser and one library, or none. The rows it saw and the writes it owed belong to
+  // the library it had before, so neither is kept.
+  pair(code) {
+    this.code = code;
+    this.seen = {};
+    this.waiting = {};
     saveWaiting(this.waiting);
+    this.keep();
   },
 
-  // Every change this browser could not send. It is sent before any row is read, or the older
-  // row replaces the change and this browser then sends that older row back.
-  async catchUp() {
-    for (const [id, how] of Object.entries({ ...this.waiting })) {
-      const took =
-        how === "gone" ? await bury(id) : await push(this.shows[id]);
-      this.settle(id, took, how);
+  // A new library, made of the shows of this browser.
+  async create() {
+    this.pair(newCode());
+    await Promise.all(Object.keys(this.shows).map((id) => this.send(id)));
+  },
+
+  // Another library becomes the library of this browser. `rows` is that library as it was just
+  // read. The shows of this browser are added to it, or they are replaced by it.
+  async join(code, rows, adding) {
+    this.pair(code);
+    if (!adding) this.shows = {};
+    const mine = Object.keys(this.shows);
+
+    for (const row of rows) {
+      const show = this.shows[row.id];
+      if (!show) this.take(row);
+      else {
+        this.seen[row.id] = row;
+        // A show this browser adds to a library that removed it is written again.
+        if (!row.deleted) Object.assign(show, merge(null, progressOf(show), row));
+      }
     }
+    this.keep();
+
+    this.ready = this.name();
+    await Promise.all(mine.map((id) => this.send(id)));
   },
 
-  // The server holds the library of a signed-in user and this browser caches it, so a row
-  // wins over what is held here.
-  async adopt() {
-    // A show is sent as it stands, and it stands only once TMDB has answered for it.
+  // The shows stay in this browser, and the rows stay in the library.
+  leave() {
+    this.pair(null);
+  },
+
+  // Whether the library took the change, and which write is owed if it did not.
+  settle(id, took) {
+    if (took) delete this.waiting[id];
+    else this.waiting[id] = this.shows[id] ? "push" : "gone";
+    saveWaiting(this.waiting);
+  },
+
+  // Every change this browser could not send. It is sent before any row is read, or the read
+  // would have to leave those shows alone.
+  async catchUp() {
+    for (const id of Object.keys(this.waiting)) await this.send(id);
+  },
+
+  // Read the library and bring this browser level with it.
+  async level() {
+    if (!this.code) return;
+    const code = this.code;
+
+    // The shelf is drawn first, so that the only shows with no name after the read are the
+    // ones the read added.
     await this.ready;
     await this.catchUp();
 
-    const rows = await pull();
-    for (const row of rows) this.take(row);
-    saveShows(this.shows);
+    const rows = await pull(code);
+    if (code !== this.code) return;
 
-    // A show only the server knew is an id and nothing else until TMDB answers for it.
-    this.ready = Promise.all(
+    const busy = new Set([...Object.keys(this.waiting), ...Object.keys(this.sending)]);
+    const { apply, send } = reconcile(Object.keys(this.shows), this.seen, rows, busy);
+    for (const row of apply) this.take(row);
+    if (apply.length) this.keep();
+
+    this.ready = this.name();
+    await Promise.all(send.map((id) => this.send(id)));
+  },
+
+  // A show only the library knew is an id and nothing else until TMDB answers for it.
+  name() {
+    return Promise.all(
       Object.values(this.shows)
         .filter((show) => !show.name)
         .map((show) => this.reload(show.id)),
     );
-    await this.ready;
-
-    // Every show whose row states no set goes up, and so does every show the table never heard
-    // of. The second is what carries a library built without an account into one on the first
-    // sign in. Both are answered by the set this browser worked out.
-    const stated = new Map(rows.map((row) => [row.show_id, row.watched]));
-    await Promise.all(
-      Object.values(this.shows)
-        .filter((show) => stated.get(show.id) == null)
-        .map((show) =>
-          push(show).then((took) => this.settle(show.id, took, "push")),
-        ),
-    );
   },
 
-  // A change another device made. It is written straight to storage: sending it back would
-  // answer a change with the same change.
-  accept(row) {
-    this.take(row);
-    saveShows(this.shows);
-    const show = this.shows[row.show_id];
-    if (show && !knowsNamedSeasons(show)) this.reload(show.id);
-  },
-
+  // What the library says about a show replaces what this browser has.
   take(row) {
-    if (row.deleted_at) delete this.shows[row.show_id];
+    this.seen[row.id] = row;
+    if (row.deleted) delete this.shows[row.id];
     else
-      this.shows[row.show_id] = {
-        ...(this.shows[row.show_id] ?? blank(row.show_id)),
-        ...watchedOf(row),
+      this.shows[row.id] = {
+        ...(this.shows[row.id] ?? blank(row.id)),
+        ...progressOf(row),
       };
+  },
+
+  // One show, sent to the library as it stands when its turn comes. A removed show is sent as
+  // a removal. A browser with no code sends nothing.
+  async send(id) {
+    if (!this.code) return;
+    this.sending[id] = (this.sending[id] ?? 0) + 1;
+    const took = await inTurn(id, () => this.write(id));
+    this.sending[id] -= 1;
+    if (!this.sending[id]) delete this.sending[id];
+    this.settle(id, took);
+  },
+
+  // Whether the library has the show as this browser has it when this returns.
+  async write(id) {
+    const code = this.code;
+
+    // Each refusal brings the row another device wrote, and the next try is made on top of
+    // it. Three tries are enough unless another device writes the same show without a pause.
+    for (let tries = 0; tries < 3; tries += 1) {
+      const [show, base] = [this.shows[id], this.seen[id]];
+      if (isLevel(show, base)) return true;
+
+      const answer = await push(code, id, {
+        base: base?.updatedAt ?? null,
+        ...(show ? progressOf(show) : { deleted: true }),
+      });
+
+      // The browser left this library while the write was on its way.
+      if (code !== this.code) return true;
+      if (!answer) return false;
+
+      if (answer.took) this.seen[id] = answer.row;
+      else this.meet(id, answer.row);
+      this.keep();
+    }
+    return false;
+  },
+
+  // The library has a row for this show that this browser had not seen.
+  meet(id, row) {
+    const [show, base] = [this.shows[id], this.seen[id]];
+    this.seen[id] = row;
+    if (!show) return;
+
+    // A removal wins over a change to a show that this browser knew as part of the library.
+    // A show this browser added is written again.
+    if (row.deleted) {
+      if (base && !base.deleted) delete this.shows[id];
+      return;
+    }
+    Object.assign(show, merge(base?.deleted ? null : base, progressOf(show), row));
   },
 
   save(show) {
     saveShows(this.shows);
-    push(show).then((took) => this.settle(show.id, took, "push"));
+    this.send(show.id);
   },
 
   async add(id) {
@@ -145,18 +239,14 @@ export const library = {
 
   // A backup adds to the shelf. A show the file lists takes what the file says about it, a
   // show the file does not list stays as it is, and no show is removed. The imported progress
-  // is sent to the table at once, or the next read replaces it with the older row.
+  // is sent to the library at once, or the next read replaces it with the older row.
   async absorb(watched) {
     const ids = Object.keys(watched);
     for (const id of ids)
       this.shows[id] = { ...(this.shows[id] ?? blank(id)), ...watched[id] };
     saveShows(this.shows);
 
-    await Promise.all(
-      ids.map((id) =>
-        push(this.shows[id]).then((took) => this.settle(id, took, "push")),
-      ),
-    );
+    await Promise.all(ids.map((id) => this.send(id)));
     this.ready = Promise.all(ids.map((id) => this.reload(id)));
     await this.ready;
     return ids.length;
@@ -165,7 +255,11 @@ export const library = {
   // Only the watch progress is stored, so every load asks TMDB what a show is.
   async reload(id) {
     try {
-      this.shows[id] = await fetchRecord(id, this.shows[id]);
+      const record = await fetchRecord(id, this.shows[id]);
+      // A read of the library can change the show or remove it while TMDB answers. The record
+      // takes the progress the show has now, and a show that is gone stays gone.
+      if (!this.shows[id]) return;
+      this.shows[id] = { ...record, ...progressOf(this.shows[id]) };
       this.sift(this.shows[id]);
     } catch {
       /* leave the show as it is until the next try */
@@ -235,6 +329,6 @@ export const library = {
   remove(id) {
     delete this.shows[id];
     saveShows(this.shows);
-    bury(id).then((took) => this.settle(id, took, "gone"));
+    this.send(id);
   },
 };

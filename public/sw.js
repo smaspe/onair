@@ -12,15 +12,16 @@ const FILES = [
   "/shelf.js",
   "/state.js",
   "/mark.svg",
-  "/js/account.js",
   "/js/library.js",
+  "/js/pairing.js",
   "/js/recommended.js",
   "/js/storage.js",
-  "/js/supabase.js",
   "/js/sync.js",
   "/js/tmdb.js",
   "/js/transfer.js",
   "/js/tvmaze.js",
+  "/js/model/code.js",
+  "/js/model/merge.js",
   "/js/model/progress.js",
   "/js/model/recommend.js",
 ];
@@ -64,7 +65,12 @@ self.addEventListener("activate", (event) => {
 
 // A stylesheet from another origin answers opaquely: no status to read, and a body this code
 // cannot look at. It still replays, which is all a held copy has to do.
-const usable = (response) => response.ok || response.type === "opaque";
+//
+// An answer that says `no-store` is not held. The rows of a library say so: they belong to one
+// sync code and change with every write, and a held copy would answer the next code that asks.
+const usable = (response) =>
+  (response.ok || response.type === "opaque") &&
+  !/\bno-store\b/.test(response.headers.get("cache-control") ?? "");
 
 // The page is already drawn from the copy that was held, so it is the old one. Say so, and it
 // can offer to start again.
@@ -166,8 +172,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Everything else on another origin is the account and the table it syncs with. Neither
-  // answer is worth keeping.
+  // The page asks nothing else of another origin, so anything else is left to the browser.
   if (!own) return;
 
   if (url.pathname.startsWith("/api/")) {
