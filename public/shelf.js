@@ -390,7 +390,7 @@ const shelf = () => ({
     this.unfolded = isOpen
       ? [...new Set([...this.unfolded, number])]
       : this.unfolded.filter((n) => n !== number);
-    if (isOpen && this.tracked && number !== SPECIALS)
+    if (isOpen && number !== SPECIALS)
       this.$store.library.openSeason(show, number);
   },
 
