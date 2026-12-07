@@ -537,9 +537,10 @@
             :style="`--hue:${hue(show)};${hero(show) ? `background-image:url('${hero(show)}')` : ''}`"
           >
             <!-- The network's mark keeps its own colours, so it sits on a plate of its own in
-             the far corner rather than on the picture beside the words. -->
+             the far corner rather than on the picture beside the words. A pale mark sits on a
+             dark plate. -->
             <template x-if="logo(show)">
-              <span class="plate"
+              <span class="plate" :class="{ dark: pale(show) }"
                 ><img :src="logo(show)" :alt="show.network"
               /></span>
             </template>

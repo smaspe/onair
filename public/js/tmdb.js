@@ -157,6 +157,7 @@ export const fetchRecord = async (id, existing) => {
     tagline: details.tagline || "",
     vote: details.vote_average || null,
     network: details.networks?.[0]?.name || "",
+    networkId: details.networks?.[0]?.id ?? null,
     networkLogo: details.networks?.[0]?.logo_path || "",
     tvStatus: details.status || "",
     seasons,
