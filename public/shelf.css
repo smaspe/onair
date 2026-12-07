@@ -339,6 +339,7 @@ main { padding: 1.6rem 0 4rem; }
   display: inline-flex; padding: 0.45rem;
   background: rgba(255, 255, 255, 0.94); border-radius: 5px;
 }
+.plate.dark { background: rgba(8, 11, 13, 0.82); }
 /* The plate takes the size of the mark inside it. Both bounds are set because the marks come
    at one width and every height: a disc and a wordmark need different limits to carry the
    same weight. */

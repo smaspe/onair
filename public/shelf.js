@@ -65,6 +65,16 @@ const ago = (days) => {
   return `${days} days ago`;
 };
 
+// The TMDB ids of the networks whose mark is drawn in pale colours, which do not read on a white
+// plate. Each of these marks was compared on a white and a dark plate in 2026-12.
+const PALE_MARKS = new Set([
+  26, // Channel 4
+  318, // STARZ
+  3, // BBC Three
+  9, // ITV1
+  453, // Hulu
+]);
+
 // The address says which shelf is on the page, or which show is open: `#/discover`,
 // `#/show/1399`. An address that says neither is the first shelf.
 const TABS = [...STATES.map((state) => state.key), "discover"];
@@ -221,6 +231,7 @@ const shelf = () => ({
   hero: (show) =>
     imageAt(show.backdropPath, 780) || imageAt(show.posterPath, 500),
   logo: (show) => imageAt(show.networkLogo, 154),
+  pale: (show) => PALE_MARKS.has(show.networkId),
   behind: episodesBehind,
   // A special has no number in the run of the show, so it is named by its title. It is what
   // comes next only when every numbered episode is watched.
