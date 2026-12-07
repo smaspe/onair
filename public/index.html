@@ -221,6 +221,14 @@
               <div class="two">
                 <button
                   class="btn keep"
+                  x-show="canShare"
+                  @click="share()"
+                >
+                  Share link
+                </button>
+                <button
+                  class="btn keep"
+                  x-show="!canShare"
                   @click="copy()"
                   x-text="copied ? 'Link copied' : 'Copy link'"
                 ></button>

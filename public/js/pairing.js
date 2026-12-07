@@ -55,6 +55,18 @@ export const pairing = () => ({
     this.copied = true;
   },
 
+  // A browser that can share hands the link to the share sheet of the system, which sends it
+  // to another device (AirDrop, a message to yourself) and also offers to copy it.
+  canShare: !!navigator.share,
+
+  async share() {
+    try {
+      await navigator.share({ title: "ONAIR sync link", url: this.link });
+    } catch {
+      /* the reader closed the share sheet */
+    }
+  },
+
   async look() {
     const code = readCode(this.typed);
     if (!code) return (this.note = "A sync code has 25 letters and digits.");
