@@ -30,6 +30,10 @@ export const stateOf = (show) => {
 // The show is called what it is called where it was made.
 export const titleOf = (show) => show.originalName || show.name || "";
 
+// The title in English, for a reader who asks for it. TMDB answers in English, so `name` is the
+// English title, or the original title when TMDB has no translation.
+export const englishTitleOf = (show) => show.name || show.originalName || "";
+
 // A leading article is not part of where a title belongs in a list. Which words are articles
 // depends on the language the title is in, so "Las Vegas" files under L and "Les Revenants"
 // files under R. A language that is not listed keeps its whole title.
@@ -42,10 +46,13 @@ const ARTICLES = {
   nl: /^(de|het|een)\s+/i,
 };
 
-const filed = (show) => {
-  const articles = ARTICLES[show.originalLanguage];
-  const title = titleOf(show);
-  return articles ? title.replace(articles, "") : title;
+// `title` is the function that gives the title the shelf shows. A title that is not the
+// original one is the English one.
+const filed = (show, title) => {
+  const shown = title(show);
+  const language = shown === titleOf(show) ? show.originalLanguage : "en";
+  const articles = ARTICLES[language];
+  return articles ? shown.replace(articles, "") : shown;
 };
 
 // How many days ago the last episode arrived, for a show that had one in the last week.
@@ -64,19 +71,19 @@ export const daysSince = (show) => {
 
 // A show that gained an episode this week comes first, the newest of them at the top. It is
 // the answer to "what is new", which a title sort buries.
-const byArrival = (a, b) => {
+const byArrival = (title) => (a, b) => {
   const [first, second] = [daysSince(a), daysSince(b)];
   if (first !== null && second !== null) return first - second;
   if (first !== null) return -1;
   if (second !== null) return 1;
-  return filed(a).localeCompare(filed(b));
+  return filed(a, title).localeCompare(filed(b, title));
 };
 
-export const groupsOf = (shows) => {
+export const groupsOf = (shows, title = titleOf) => {
   const held = {};
   STATES.forEach((state) => (held[state.key] = []));
   Object.values(shows).forEach((show) => held[stateOf(show)].push(show));
-  Object.values(held).forEach((list) => list.sort(byArrival));
+  Object.values(held).forEach((list) => list.sort(byArrival(title)));
   return held;
 };
 

@@ -24,6 +24,16 @@
     "enabled": true
   },
 
+  // Cloudflare stores the lines that the Worker writes with `console`. It does not store a log
+  // of each request: that log contains the request, and a request to a sync route contains the
+  // sync code in its Authorization header.
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "invocation_logs": false
+    }
+  },
+
   // The rows of every library. The id of the database is not written here: wrangler finds the
   // database by its name when it deploys and when it applies a migration.
   "d1_databases": [

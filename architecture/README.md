@@ -5,8 +5,8 @@ Start here.
 ONAIR is a static page with one service behind it:
 
 - **The client** renders everything and stores the watch data.
-- **A Cloudflare Worker** serves the page, reads TMDB and TVmaze on its behalf, and stores the
-  watch data of the browsers that have a sync code in a D1 database.
+- **A Cloudflare Worker** serves the page, reads TMDB on its behalf, and stores the watch data
+  of the browsers that have a sync code in a D1 database. The browser reads TVmaze itself.
 
 ```mermaid
 flowchart LR
@@ -22,7 +22,7 @@ flowchart LR
   sw -->|"the page itself"| worker
   sw -->|"show data"| worker
   worker -->|"on a cache miss"| tmdb
-  worker -->|"which specials are significant"| tvmaze
+  sw -->|"which specials are significant"| tvmaze
   browser -->|"watch data (with a sync code only)"| worker
   worker --> d1
   sw -->|"posters"| images

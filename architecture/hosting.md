@@ -89,6 +89,32 @@ through `fetch()` rather than the Cache API. Reach for it when the volume justif
 The service worker tier is the widest of the four: it answers without a network at all. What it
 keeps and how it decides is in [offline.md](offline.md).
 
+## Logs
+
+Cloudflare stores the lines that the Worker writes with `console`, and the dashboard of the
+Worker shows them.
+
+```jsonc
+"observability": {
+  "enabled": true,
+  "logs": { "invocation_logs": false }
+}
+```
+
+The Worker writes a line in three cases:
+
+- TMDB answers with an error that is not a 404. The line states the path and not the
+  query.
+- A sync route refuses a body with 400. The line states the id of the show.
+- The database fails.
+
+No line states a sync code or a library. Cloudflare can also store a log of each request, and
+`invocation_logs` turns that off: such a log contains the request, and a request to a sync
+route has the sync code in its `Authorization` header.
+
+On the free plan Cloudflare stores 0.5 GB of logs a day and keeps them for seven days. At that
+limit it stores no new line until 00:00 UTC.
+
 ## Limits
 
 The free plan gives 100,000 requests a day and 10ms of CPU per invocation. A user who opens

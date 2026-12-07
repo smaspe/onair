@@ -202,6 +202,14 @@
                 Whoever has the code can read and change your shows.
               </p>
               <p class="code" x-text="code"></p>
+              <!-- The same link, for a phone to scan. It is black on white in both themes,
+               because a camera reads dark modules on a light ground. -->
+              <div
+                class="qr"
+                role="img"
+                aria-label="QR code of the link"
+                x-html="qr"
+              ></div>
               <p class="wrong" x-show="waitingHere">
                 <span
                   x-text="`${waitingHere} ${waitingHere === 1 ? 'show has' : 'shows have'}`"
@@ -347,7 +355,7 @@
         ></span>
         <button
           class="btn"
-          @click="$store.recommended.reload($store.library.shows)"
+          @click="$store.recommended.reload($store.library.shows, title)"
           title="Look again"
         >
           Look again
@@ -468,17 +476,31 @@
           Refresh air dates
         </button>
 
-        <!-- An extra is a special that TVmaze does not call significant. -->
+        <!-- A setting of the page is on or off, so it is a switch and not a button. An extra
+         is a special that TVmaze does not call significant. -->
         <label
-          class="btn check"
+          class="check"
           title="Bloopers, interviews and clips, listed under the specials of a season"
         >
           <input
             type="checkbox"
+            role="switch"
             :checked="extrasShown"
             @change="showExtras($event.target.checked)"
           />
           Show extras
+        </label>
+        <label
+          class="check"
+          title="Call each show by its English title, with the original title beside it"
+        >
+          <input
+            type="checkbox"
+            role="switch"
+            :checked="englishTitles"
+            @change="showEnglish($event.target.checked)"
+          />
+          English titles
         </label>
       </footer>
     </div>
@@ -656,13 +678,15 @@
                   ></span>
                 </summary>
                 <div class="eps">
+                  <!-- The list keeps only the episodes that have an air date. A season that
+                   TMDB has announced without a date has no dated episode either, so there is
+                   nothing to wait for. -->
                   <template x-if="!season.episodes.length && season.number">
                     <p
                       class="none"
                       style="padding: 0.8rem 0; font-size: 0.85rem"
-                    >
-                      Loading episodes…
-                    </p>
+                      x-text="season.airDate ? 'Loading episodes…' : 'No air dates announced yet.'"
+                    ></p>
                   </template>
                   <template
                     x-for="episode in season.episodes"

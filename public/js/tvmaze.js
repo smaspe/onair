@@ -1,12 +1,12 @@
 import { imdbIdOf } from "./tmdb.js";
 
-// TVmaze, through the Worker on this origin. TMDB lists every special of a show under one
-// season, a Christmas episode beside a blooper reel, and does not tell them apart. The editors
-// of TVmaze do: each special is significant or insignificant.
-const BASE = "/api/tvmaze";
+// TVmaze, asked by the browser. TMDB lists every special of a show under one season, a
+// Christmas episode beside a blooper reel, and does not tell them apart. The editors of TVmaze
+// do: each special is significant or insignificant. TVmaze takes no key and answers any origin.
+const BASE = "https://api.tvmaze.com";
 
-// TVmaze refuses a call when too many arrive in a short time, and a library asks about all of
-// its shows at once. A refused call is made again after a wait, and the wait doubles each
+// TVmaze refuses a call when too many arrive in a short time from one address, and a library
+// asks about all of its shows at once. A refused call is made again after a wait, and the wait doubles each
 // time: about 1, 2, 4, 8 and 16 seconds. Part of each wait is random, so the shows of a library
 // do not all ask again at the same moment.
 const RETRIES = 5;

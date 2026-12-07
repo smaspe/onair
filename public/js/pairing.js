@@ -1,3 +1,5 @@
+// A copy of `dist/qrcode.mjs` from the npm package qrcode-generator@2.0.4.
+import qrcode from "../vendor/qrcode-generator-2.0.4.js";
 import { grouped, readCode } from "./model/code.js";
 import { pull } from "./sync.js";
 
@@ -28,6 +30,17 @@ export const pairing = () => ({
   // so the code reaches the page that opens the link and nothing else.
   get link() {
     return `${location.origin}/#sync=${this.code}`;
+  },
+
+  // The link as a QR code, for the camera of a phone. Type 0 lets the library pick the
+  // smallest size that holds the link, and level M lets a camera recover about 15% of the
+  // modules that it misreads. The
+  // margin of four modules is the clear border that the QR standard asks for.
+  get qr() {
+    const drawn = qrcode(0, "M");
+    drawn.addData(this.link);
+    drawn.make();
+    return drawn.createSvgTag({ cellSize: 1, margin: 4, scalable: true });
   },
 
   get mine() {

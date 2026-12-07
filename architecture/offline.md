@@ -33,7 +33,7 @@ flowchart TB
     end
     subgraph cs["Cache Storage, filled by the service worker"]
       shell["onair-shell<br/>page, styles, modules, font"]
-      data["onair-data<br/>TMDB answers"]
+      data["onair-data<br/>TMDB and TVmaze answers"]
       art["onair-art<br/>posters and backdrops"]
     end
     memory["The shelf in memory<br/>full records, rebuilt every load"]
@@ -61,7 +61,7 @@ flowchart LR
   req["A request"] --> nav{"What is it?"}
   nav -->|"the page"| shell["onair-shell"]
   nav -->|"a file the page needs"| shell
-  nav -->|"/api/..."| data["onair-data"]
+  nav -->|"/api/... and api.tvmaze.com"| data["onair-data"]
   nav -->|"/api/search/..."| net["Network only"]
   nav -->|"a poster"| art["onair-art"]
   nav -->|"/api/sync"| net

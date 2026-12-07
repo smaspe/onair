@@ -72,6 +72,10 @@
 
 * { box-sizing: border-box; }
 
+/* A shelf that is taller than the window has a scrollbar and a short one does not. The room
+   for the scrollbar is kept either way, so the page keeps its width when the tab changes. */
+html { scrollbar-gutter: stable; }
+
 body {
   margin: 0;
   background: var(--ground);
@@ -139,6 +143,12 @@ dialog::backdrop { background: color-mix(in srgb, var(--ink) 38%, transparent); 
   width: min(100% - 2rem, 34rem); background: var(--panel); border: 1px solid var(--rule);
   border-radius: 6px; box-shadow: 0 20px 60px var(--shade); overflow: hidden;
 }
+/* The palette reaches down to 1.5rem above the foot of the window, and the results take what
+   the input leaves. The results scroll only when the window has no more room for them. The
+   rule is on `[open]`, because a closed dialog is hidden by `display: none`. */
+.pal[open] {
+  display: flex; flex-direction: column; max-height: calc(100dvh - 12vh - 1.5rem);
+}
 .pal input {
   width: 100%; font: inherit; font-size: 1rem; padding: 0.9rem 1rem; border: 0;
   background: transparent; color: var(--ink);
@@ -146,7 +156,7 @@ dialog::backdrop { background: color-mix(in srgb, var(--ink) 38%, transparent); 
 .pal input:focus { outline: none; }
 /* The rule belongs to the results, not to the input, or an empty palette is cut in two. */
 .hits {
-  max-height: 52vh; overflow-y: auto; padding: 0.3rem;
+  min-height: 0; overflow-y: auto; padding: 0.3rem;
   border-top: 1px solid var(--rule);
 }
 .hits .none { padding: 1.4rem 0; }
@@ -471,12 +481,28 @@ footer {
 footer input { font: inherit; font-size: 0.85rem; padding: 0.3rem 0.45rem;
   border: 1px solid var(--rule); border-radius: 6px; background: var(--panel);
   color: var(--ink); width: 9rem; }
-/* An option that is on or off is a checkbox, so its state is the tick. */
-.check { cursor: pointer; }
-.check input {
-  width: auto; padding: 0; margin: 0 0.35rem 0 0; vertical-align: -0.1em;
-  accent-color: var(--accent);
+/* An option that is on or off is a switch: a track with a knob that sits at the left when the
+   option is off and at the right, on the accent, when it is on. The input is the switch, so the
+   keyboard and a screen reader reach it as a checkbox. */
+.check {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  font-size: 0.87rem; cursor: pointer;
 }
+.check:hover { color: var(--ink); }
+.check input {
+  appearance: none; flex: none; position: relative; margin: 0; padding: 0;
+  width: 1.9rem; height: 1.1rem; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--rule); background: var(--ground);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.check input::before {
+  content: ""; position: absolute; top: 0.125rem; left: 0.125rem;
+  width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--mute);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.check input:checked { background: var(--accent); border-color: var(--accent); }
+.check input:checked::before { transform: translateX(0.8rem); background: var(--panel); }
+.check input:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
 
 /* Three joined buttons, so the theme in force is the one that looks pressed. */
 .lamps {
@@ -533,6 +559,8 @@ footer input { font: inherit; font-size: 0.85rem; padding: 0.3rem 0.45rem;
   overflow-wrap: anywhere; color: var(--ink);
   background: var(--ground); border: 1px solid var(--rule); border-radius: 6px;
 }
+.gate .qr { width: 11rem; margin: 0 auto 1rem; border-radius: 6px; overflow: hidden; }
+.gate .qr svg { display: block; width: 100%; height: auto; }
 .gate .link { color: inherit; text-decoration: underline; }
 .gate label {
   display: flex; flex-direction: column; gap: 0.3rem;

@@ -28,8 +28,9 @@ export const recommended = {
       .slice(0, SHOWN);
   },
 
-  // Suggestions cost a request per show, so nothing is asked until the tab is opened.
-  async load(shows) {
+  // Suggestions cost a request per show, so nothing is asked until the tab is opened. `title`
+  // gives the title the shelf shows.
+  async load(shows, title = titleOf) {
     if (this.loaded) return;
 
     // Every show you have started votes, including the ones you think little of.
@@ -47,7 +48,7 @@ export const recommended = {
     // shows put a suggestion there.
     const votes = await Promise.all(
       watched.map(async (source) => ({
-        name: titleOf(source),
+        name: title(source),
         weight: weightOf(source),
         suggestions: await fetchRecommendations(source.id).catch(() => []),
       })),
@@ -59,10 +60,10 @@ export const recommended = {
       : "Nothing suggested yet. Refresh the air dates, or add another show.";
   },
 
-  reload(shows) {
+  reload(shows, title) {
     this.loaded = false;
     this.items = [];
     this.note = "";
-    return this.load(shows);
+    return this.load(shows, title);
   },
 };

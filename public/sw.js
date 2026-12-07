@@ -26,6 +26,7 @@ const FILES = [
   "/js/model/recommend.js",
   "/js/model/state.js",
   "/vendor/alpinejs-3.17.0.js",
+  "/vendor/qrcode-generator-2.0.4.js",
   "/vendor/hanken-grotesk-latin.woff2",
   "/vendor/hanken-grotesk-latin-ext.woff2",
   "/vendor/hanken-grotesk-vietnamese.woff2",
@@ -168,6 +169,12 @@ self.addEventListener("fetch", (event) => {
 
   if (url.hostname === "image.tmdb.org") {
     event.respondWith(kept(event, ART));
+    return;
+  }
+
+  // Which specials are significant is part of what a show is, so TVmaze is kept with TMDB.
+  if (url.hostname === "api.tvmaze.com") {
+    event.respondWith(freshen(event, DATA));
     return;
   }
 
