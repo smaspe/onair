@@ -30,6 +30,9 @@ its specials beside its episodes: `6+1` is six episodes and one special.
 Bloopers, interviews and other extras are left out, for a show that TVmaze knows. **Show
 extras**, under the shelf, lists them in a fold under the specials.
 
+A show is called by its original title, with the English title beside it on the sheet.
+**English titles**, under the shelf, swaps the two.
+
 It works with no account, and it works with no network.
 
 ## How it works
@@ -38,8 +41,9 @@ A page with no build step — **no bundler, no framework compilation**. The file
 are the files the browser runs. One Cloudflare Worker in `worker/` serves them and answers
 `/api` with show data, so the app runs under wrangler rather than a file server.
 
-- **Alpine provides the reactivity.** `public/vendor/` contains a copy of Alpine and of the
-  font, each with its licence, so the page loads code and fonts from this origin only.
+- **Alpine provides the reactivity.** `public/vendor/` contains a copy of Alpine, of the QR
+  code generator and of the font, each with its licence, so the page loads code and fonts from
+  this origin only.
 - **One page, and the hash is the route.** `public/index.html` contains every view and
   `public/shelf.js` is the component behind it. A tab is `/#/discover` and an open show is
   `/#/show/1399`, so Back closes a show and returns to the tab before. The server and the
@@ -62,10 +66,10 @@ are the files the browser runs. One Cloudflare Worker in `worker/` serves them a
 | `public/_headers` | The policy for which scripts run |
 | `public/js/` | The library, the sync dialog, TMDB, the sync routes, export and import |
 | `public/js/model/` | Progress arithmetic, what state a show is in, how titles are filed, the sync code, the merge rules, and the recommendation formula |
-| `public/vendor/` | Alpine 3.17.0 as esm.sh builds it, Hanken Grotesk v12 from Google Fonts, and their licences |
+| `public/vendor/` | Alpine 3.17.0 as esm.sh builds it, `dist/qrcode.mjs` of qrcode-generator 2.0.4 from npm, Hanken Grotesk v12 from Google Fonts, and their licences |
 | `worker/` | The static files, the `/api` proxy and the sync routes |
 | `migrations/` | The D1 table of the sync routes |
-| `test/` | The tests of the sync routes, the sync code, the merge rules and the file list of the service worker |
+| `test/` | The tests of the sync routes, of each file in `public/js/model/`, and of the file list of the service worker |
 
 ## Running it
 

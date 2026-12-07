@@ -26,6 +26,7 @@ import {
 import {
   STATES,
   daysSince,
+  englishTitleOf,
   groupsOf,
   stateOf,
   titleOf,
@@ -91,6 +92,9 @@ const shelf = () => ({
   unfolded: [],
   // Whether a sheet lists the extras of a show. A choice this reader made, and it is kept.
   extrasShown: false,
+  // Whether a show is called by its English title instead of its original one. A choice this
+  // reader made, and it is kept.
+  englishTitles: false,
   query: "",
   results: [],
   note: "",
@@ -102,7 +106,7 @@ const shelf = () => ({
   invited: "",
 
   get groups() {
-    return groupsOf(this.$store.library.shows);
+    return groupsOf(this.$store.library.shows, this.title);
   },
   get showing() {
     return this.tab === "discover"
@@ -143,7 +147,8 @@ const shelf = () => ({
 
     if (place.tab) {
       this.tab = place.tab;
-      if (place.tab === "discover") this.$store.recommended.load(this.$store.library.shows);
+      if (place.tab === "discover")
+        this.$store.recommended.load(this.$store.library.shows, this.title);
       this.reveal();
       return;
     }
@@ -192,21 +197,26 @@ const shelf = () => ({
   },
 
   tile: (show) => imageAt(show.posterPath, 342),
-  title: titleOf,
-  // Shown beside the original title only when the two differ.
-  translated: (show) =>
-    show.originalName && show.originalName !== show.name ? show.name : "",
+  get title() {
+    return this.englishTitles ? englishTitleOf : titleOf;
+  },
+  // The other title, shown beside the title only when the two differ.
+  translated(show) {
+    const other = this.englishTitles ? titleOf(show) : englishTitleOf(show);
+    return other !== this.title(show) ? other : "";
+  },
 
   // A show with no artwork, or artwork that does not load, stands as its own initials on a
   // colour taken from its id, so the shelf keeps its shape and each gap is still one show.
   hue: (show) => (Number(show.id) * 61) % 360,
-  initials: (show) =>
-    (titleOf(show) || "?")
+  initials(show) {
+    return (this.title(show) || "?")
       .split(/\s+/)
       .slice(0, 2)
       .map((word) => word[0])
       .join("")
-      .toUpperCase(),
+      .toUpperCase();
+  },
   // A record fetched before backdrops were kept has none, and the poster stands in.
   hero: (show) =>
     imageAt(show.backdropPath, 780) || imageAt(show.posterPath, 500),
@@ -530,6 +540,20 @@ const shelf = () => ({
     }
   },
 
+  // A suggestion names the shows of yours that put it there, so the suggestions are read again
+  // under the new titles.
+  showEnglish(shown) {
+    this.englishTitles = shown;
+    try {
+      if (shown) localStorage.setItem("onair.titles", "english");
+      else localStorage.removeItem("onair.titles");
+    } catch {
+      /* the choice holds for this page either way */
+    }
+    if (this.$store.recommended.loaded)
+      this.$store.recommended.reload(this.$store.library.shows, this.title);
+  },
+
   // The page is drawn from the copy the worker held, so a page that has been deployed since is
   // already on screen by the time the worker finds out. Starting again is the reader's to make.
   renewed: false,
@@ -552,8 +576,9 @@ const shelf = () => ({
     this.theme = document.documentElement.dataset.theme || "";
     try {
       this.extrasShown = localStorage.getItem("onair.extras") === "shown";
+      this.englishTitles = localStorage.getItem("onair.titles") === "english";
     } catch {
-      /* a browser that refuses storage leaves the extras out, which is the default */
+      /* a browser that refuses storage keeps the defaults: no extras, and original titles */
     }
     this.invite();
     // A link that is opened in a tab that already shows this page changes the fragment and

@@ -149,7 +149,12 @@ const write = async (database, library, id, request) => {
   const text = await textOf(request);
   if (text === null) return refuse(413, `the body is over ${MAX_BODY / 1024} KB`);
   const change = changeOf(jsonOf(text));
-  if (!change) return refuse(400, "the body is not the progress of one show");
+  if (!change) {
+    // The browser sends this body, so a refusal is a fault in the browser's code or in this
+    // file. The line states the show and not the library.
+    console.error(`onair: sync refused the body for show ${id}`);
+    return refuse(400, "the body is not the progress of one show");
+  }
   const { base, ...columns } = change;
 
   const stored = await find(database, library, id);

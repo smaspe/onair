@@ -16,8 +16,8 @@ would break the mode the app promises. The endpoint is public. These limits keep
 general purpose TMDB mirror:
 
 - **A fixed list of endpoints.** `/tv/{id}`, `/tv/{id}/season/{n}`, `/search/tv`,
-  `/tv/{id}/recommendations`, `/genre/tv/list`, `/tv/{id}/external_ids`, and two TVmaze paths
-  under `/tvmaze`: `/lookup/shows` and `/shows/{id}/episodes`. Nothing else is forwarded.
+  `/tv/{id}/recommendations`, `/genre/tv/list` and `/tv/{id}/external_ids`. Nothing else is
+  forwarded.
 - **Validated input.** Numeric ids, season numbers in range, a length cap on the query.
 - **Whole responses.** The body is forwarded as it arrives; `js/tmdb.js` already shapes it,
   and doing that twice would put the same knowledge in two places. Trimming to the fields the
@@ -34,6 +34,10 @@ not leak a credential.
 **Posters bypass the Worker.** `image.tmdb.org` needs no key and serves the bulk of the bytes,
 so the client links to it directly.
 
+**TVmaze bypasses the Worker.** `api.tvmaze.com` needs no key and answers any origin, so the
+browser asks it directly. TVmaze then counts the calls of each reader against the address of
+that reader, and not the calls of every reader against the addresses of the Worker.
+
 ## Specials and extras
 
 TMDB lists every special of a show under season 0: a Christmas episode, a blooper reel and a
@@ -46,17 +50,18 @@ A significant special counts as an episode left to watch, so the shelf needs the
 every tracked show. The library asks TVmaze after each show is on the shelf:
 
 1. `/tv/{id}/external_ids` gives the IMDb id of the show.
-2. `/tvmaze/lookup/shows?imdb=…` gives the TVmaze show.
-3. `/tvmaze/shows/{id}/episodes?specials=1` gives its episodes, each with a `type`.
+2. TVmaze `/lookup/shows?imdb=…` gives the TVmaze show.
+3. TVmaze `/shows/{id}/episodes?specials=1` gives its episodes, each with a `type`.
 
 The two databases number specials differently, so a TVmaze special is matched to a TMDB one by
 air date. When TMDB lists several specials on that date, the one with the same title is the
 match. A special with no match is an extra. The sheet lists the extras of a season only when
 the reader asks for them, and an extra counts nowhere.
 
-TVmaze allows 20 calls every 10 seconds from one address. A show costs two, and the answers
-are cached like any other, so a library asks for all of its shows at once only when no copy
-is held. The shelf does not wait for any of them.
+TVmaze allows 20 calls every 10 seconds from one address. A show costs two. TVmaze answers
+with `cache-control: public, max-age=3600`, and the service worker keeps the answers with the
+TMDB ones, so a library asks for all of its shows at once only when no copy is held. The shelf
+does not wait for any of them.
 
 A call that TVmaze refuses with a 429 is made again, up to five times, after a wait that
 doubles each time and is partly random. A show whose calls all fail keeps the answer it has,
