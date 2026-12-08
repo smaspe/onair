@@ -30,8 +30,9 @@ its specials beside its episodes: `6+1` is six episodes and one special.
 Bloopers, interviews and other extras are left out, for a show that TVmaze knows. **Show
 extras**, under the shelf, lists them in a fold under the specials.
 
-A show is called by its original title, with the English title beside it on the sheet.
-**English titles**, under the shelf, swaps the two.
+A show is called by its original title, with the English title beside it on the sheet, and
+its poster is the one made for that language when TMDB has one. **English titles**, under the
+shelf, swaps the two titles and shows the English poster.
 
 It works with no account, and it works with no network.
 

@@ -206,7 +206,14 @@ const shelf = () => ({
     return "This browser syncs its shows with your other devices";
   },
 
-  tile: (show) => imageAt(show.posterPath, 342),
+  // The poster in the language of the title the shelf shows. A search result and a suggestion
+  // have only the English poster.
+  poster(show) {
+    return (!this.englishTitles && show.originalPosterPath) || show.posterPath;
+  },
+  tile(show) {
+    return imageAt(this.poster(show), 342);
+  },
   get title() {
     return this.englishTitles ? englishTitleOf : titleOf;
   },
@@ -228,8 +235,9 @@ const shelf = () => ({
       .toUpperCase();
   },
   // A record fetched before backdrops were kept has none, and the poster stands in.
-  hero: (show) =>
-    imageAt(show.backdropPath, 780) || imageAt(show.posterPath, 500),
+  hero(show) {
+    return imageAt(show.backdropPath, 780) || imageAt(this.poster(show), 500);
+  },
   logo: (show) => imageAt(show.networkLogo, 154),
   pale: (show) => PALE_MARKS.has(show.networkId),
   behind: episodesBehind,

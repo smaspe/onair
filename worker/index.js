@@ -28,6 +28,8 @@ const ROUTES = [
   { path: /^\/genre\/tv\/list$/, maxAge: 30 * DAY },
   // The ids other databases use for a show. They do not change.
   { path: /^\/tv\/\d{1,9}\/external_ids$/, maxAge: 30 * DAY },
+  // The posters of a show in the languages that `include_image_language` lists.
+  { path: /^\/tv\/\d{1,9}\/images$/, maxAge: DAY, query: ["include_image_language"] },
 ];
 
 // A show that has ended never gains an episode, so it keeps for a week. One still running

@@ -16,8 +16,8 @@ would break the mode the app promises. The endpoint is public. These limits keep
 general purpose TMDB mirror:
 
 - **A fixed list of endpoints.** `/tv/{id}`, `/tv/{id}/season/{n}`, `/search/tv`,
-  `/tv/{id}/recommendations`, `/genre/tv/list` and `/tv/{id}/external_ids`. Nothing else is
-  forwarded.
+  `/tv/{id}/recommendations`, `/genre/tv/list`, `/tv/{id}/external_ids` and
+  `/tv/{id}/images`. Nothing else is forwarded.
 - **Validated input.** Numeric ids, season numbers in range, a length cap on the query.
 - **Whole responses.** The body is forwarded as it arrives; `js/tmdb.js` already shapes it,
   and doing that twice would put the same knowledge in two places. Trimming to the fields the
@@ -33,6 +33,12 @@ not leak a credential.
 
 **Posters bypass the Worker.** `image.tmdb.org` needs no key and serves the bulk of the bytes,
 so the client links to it directly.
+
+**Posters in the original language.** The Worker asks TMDB in English, so the poster of a
+show is the English one. For a show made in another language, the app also asks
+`/tv/{id}/images?include_image_language=<language>` and shows the best rated poster in that
+language, unless the reader asks for English titles. A search result and a suggestion keep the
+English poster.
 
 **TVmaze bypasses the Worker.** `api.tvmaze.com` needs no key and answers any origin, so the
 browser asks it directly. TVmaze then counts the calls of each reader against the address of

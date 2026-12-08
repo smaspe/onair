@@ -102,6 +102,24 @@ export const episodesOf = async (id, number) => {
   }
 };
 
+// The best rated poster in the language the show was made in, or nothing when TMDB has none.
+// TMDB answers in English, so the poster of the show is already the one of a show made in
+// English.
+const originalPoster = async (id, language) => {
+  if (!language || language === "en") return "";
+  try {
+    const { posters = [] } = await get(`/tv/${id}/images`, {
+      include_image_language: language,
+    });
+    const best = posters
+      .filter((poster) => poster.iso_639_1 === language)
+      .sort((a, b) => b.vote_average - a.vote_average)[0];
+    return best?.file_path ?? "";
+  } catch {
+    return "";
+  }
+};
+
 // The stored record for a show. `existing` keeps the watch progress.
 export const fetchRecord = async (id, existing) => {
   const details = await get(`/tv/${id}`);
@@ -123,6 +141,7 @@ export const fetchRecord = async (id, existing) => {
   )
     ? episodesOf(id, SPECIALS)
     : [];
+  const poster = originalPoster(id, details.original_language);
 
   const watched = existing?.watched ?? {};
   const held = { seasons, watched };
@@ -152,6 +171,8 @@ export const fetchRecord = async (id, existing) => {
     originalName: details.original_name || "",
     originalLanguage: details.original_language || "",
     posterPath: details.poster_path,
+    // The poster in the language of the original title, or nothing.
+    originalPosterPath: await poster,
     // A still from the show, sixteen by nine. A poster is the wrong shape for a wide box.
     backdropPath: details.backdrop_path,
     tagline: details.tagline || "",
