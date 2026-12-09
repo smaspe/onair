@@ -9,7 +9,8 @@ next episode airs.
 
 One shelf of posters, and a tab for each state a tracked show can be in:
 
-- **Available** — an episode has aired that you have not seen.
+- **Available** — you have started the show, and an episode has aired that you have not seen.
+- **Watch list** — episodes have aired, and you have watched none of them.
 - **Coming up** — nothing to watch, and a date for the next one.
 - **Caught up** — nothing to watch, the show is still running, and no date yet.
 - **Finished** — the show is over.
@@ -94,7 +95,8 @@ The sync routes store their rows in a D1 database. Wrangler keeps a local one un
 npx wrangler d1 migrations apply onair --local
 ```
 
-Deployed at <https://onair.smaspe.workers.dev>. See `cloudflare.md`.
+Deployed at <https://onair.smaspe.workers.dev>. [architecture/hosting.md](architecture/hosting.md)
+describes the hosting.
 
 ### Tests
 
