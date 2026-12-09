@@ -9,8 +9,7 @@
 
   // public/ holds the site and nothing else, so every file under it is meant to be public and
   // nothing wrangler writes while it serves is inside the tree it watches. Only /api/* reaches
-  // the Worker; every other path is served straight from a file, which costs no request
-  // against the Workers quota.
+  // the Worker; every other path is served straight from a file and does not run this code.
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",

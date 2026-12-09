@@ -23,7 +23,8 @@ That puts the page and its API on one origin. Three things follow:
 
 - **No CORS between them.** The client calls `/api/...`, a same-origin path.
 - **One deploy and one address.** The page and the proxy cannot drift apart.
-- **Static files are free.** They do not count against the Workers request limit.
+- **A static file does not run the Worker.** [Limits](#limits) says what that means for the
+  request limit.
 
 ## Which scripts run
 
@@ -79,8 +80,8 @@ The sync routes are in none of these tiers. A request for them has an `Authoriza
 and Workers Cache does not answer such a request from the cache. Every answer of the routes
 also says `no-store`, which the browser cache and the service worker obey.
 
-A hit still counts as a request against the Workers quota. It saves the CPU time and the call
-to TMDB. **Only the browser cache removes a request from that count.**
+A hit saves the CPU time and the call to TMDB. [Limits](#limits) says whether it counts against
+the request limit.
 
 The Cloudflare cache is per data centre, so a show is fetched once per data centre per TTL,
 not once for the world. Tiered Cache removes that, but it needs a zone and a caching path
@@ -117,11 +118,27 @@ limit it stores no new line until 00:00 UTC.
 
 ## Limits
 
-The free plan gives 100,000 requests a day and 10ms of CPU per invocation. A user who opens
-the app a few times a day costs roughly 2,400 requests a month once the browser cache is
-working, so the limit is around two hundred regular users away. That figure does not include
-the sync routes: a browser with a sync code makes one request for each read of its library and
-one for each change, and no cache removes them.
+The free plan gives 100,000 requests a day and 10ms of CPU per invocation. At the limit,
+Cloudflare answers with error 1027 or does not run the Worker, as the route is set.
+
+The Cloudflare pages do not state what the free plan counts as a request when the cache is on.
+Two rules are possible:
+
+- **Each request counts.** The Cloudflare page for the cache says that with the cache on, each
+  request is charged at the standard rate, and it lists a static file and a cache hit. That
+  page describes the charge of a paid plan.
+- **Each run of the Worker counts.** The request figure on the overview of the dashboard
+  counted this on 2026-11-16. The Worker ran 145 times for 1,590 requests, and the figure rose
+  by 148. For 19 cache hits it did not rise.
+
+Under the first rule, an open of the page costs up to 24 requests before it asks for a show:
+the service worker reads each file of the shell again, at most once a minute. The limit is
+then about 4,000 opens a day. Under the second rule, a static file and a cache hit cost
+nothing, and a reader costs one run for each `/api` request that the browser cache and the
+Cloudflare cache both miss.
+
+Under both rules the sync routes count: a browser with a sync code makes one request for each
+read of its library and one for each change, and no cache removes them.
 
 D1 on the free plan gives 5 million rows read and 100,000 rows written a day, and 500 MB for
 one database.
