@@ -23,8 +23,9 @@ general purpose TMDB mirror:
   and doing that twice would put the same knowledge in two places. Trimming to the fields the
   client reads would shrink the cache, and is worth doing only if payload size becomes a
   problem.
-- **CORS limited to the app origin.** This stops another site's JavaScript. It does not stop
-  a script, and it is not meant to.
+- **No CORS header.** The Worker does not set one, so a browser does not let the JavaScript of
+  another site read an answer. This does not stop a script outside a browser, and it is not
+  meant to.
 - **Rate limits by IP**, once the Worker runs on a zone. Those rules run before the Worker,
   so they protect the request count as well.
 
