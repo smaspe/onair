@@ -8,11 +8,12 @@ import {
   saveSync,
   saveWaiting,
 } from "./storage.js";
-import { episodesOf, fetchRecord } from "./tmdb.js";
+import { episodesOf, fetchRecord, showOf } from "./tmdb.js";
 import { significantSpecials } from "./tvmaze.js";
 import { inTurn, pull, push } from "./sync.js";
 import { newCode } from "./model/code.js";
 import {
+  changed,
   isLevel,
   merge,
   progressOf,
@@ -26,6 +27,11 @@ import {
   seen,
   upTo,
 } from "./model/progress.js";
+
+// Two reads of one show can end in either order. Each read takes the next number when it
+// starts, and `drawn` is the number of the read that each show was last drawn from.
+let reads = 0;
+const drawn = {};
 
 // The shows, and every change that can happen to them. Alpine reaches it as $store.library.
 export const library = {
@@ -68,6 +74,14 @@ export const library = {
       if (document.visibilityState === "visible") level();
     });
     level();
+
+    // The service worker answers from the copy it holds, and it says when the network then
+    // gave another answer. A show that the answer is part of is read again, from the copy the
+    // service worker now holds.
+    navigator.serviceWorker?.addEventListener("message", (event) => {
+      const id = event.data?.onair === "fresher" && showOf(event.data.url);
+      if (id && this.shows[id]) this.reload(id);
+    });
 
     // Each tab writes all of its shows on every change. A tab that does not take what another
     // tab stored writes its older shows over the newer ones with its next change.
@@ -139,10 +153,17 @@ export const library = {
     saveWaiting(this.waiting);
   },
 
-  // Every change this browser could not send. It is sent before any row is read, or the read
-  // would have to leave those shows alone.
+  // Every change the library does not have. It is sent before any row is read, or the read
+  // would replace those shows with their rows.
+  //
+  // The waiting list states the writes that failed. A page that closes while a write is on its
+  // way records nothing, so each show is also compared with the row this browser last saw.
   async catchUp() {
-    for (const id of Object.keys(this.waiting)) await this.send(id);
+    const owed = new Set([
+      ...Object.keys(this.waiting),
+      ...changed(this.shows, this.seen),
+    ]);
+    for (const id of owed) await this.send(id);
   },
 
   // Read the library and bring this browser level with it.
@@ -275,11 +296,16 @@ export const library = {
 
   // Only the watch progress is stored, so every load asks TMDB what a show is.
   async reload(id) {
+    const mine = (reads += 1);
     try {
       const record = await fetchRecord(id, this.shows[id]);
       // A read of the library can change the show or remove it while TMDB answers. The record
       // takes the progress the show has now, and a show that is gone stays gone.
       if (!this.shows[id]) return;
+      // A read that started later asked for answers that are at least as new, so a show that
+      // is drawn from it is not drawn from this one.
+      if (mine < (drawn[id] ?? 0)) return;
+      drawn[id] = mine;
       this.shows[id] = { ...record, ...progressOf(this.shows[id]) };
       this.sift(this.shows[id]);
     } catch {
@@ -292,7 +318,7 @@ export const library = {
   },
 
   // A record carries the episodes of the seasons it was fetched for. A reader who looks at
-  // another season asks TMDB for that one, and it is kept for as long as the record is.
+  // another season asks TMDB for that one, and a later read of the record asks for it too.
   async openSeason(show, number) {
     if (show.episodes.some((episode) => episode.season === number)) return;
     show.episodes = [...show.episodes, ...(await episodesOf(show.id, number))];

@@ -201,8 +201,10 @@ const shelf = () => ({
   },
   get syncSays() {
     if (!this.$store.library.code) return "Sync your shows across devices";
-    if (this.waitingHere)
-      return `${this.waitingHere} changes have not reached your other devices`;
+    if (this.waitingHere) {
+      const shows = this.waitingHere === 1 ? "show has" : "shows have";
+      return `${this.waitingHere} ${shows} changes that have not reached your other devices`;
+    }
     return "This browser syncs its shows with your other devices";
   },
 

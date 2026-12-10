@@ -79,11 +79,11 @@ const usable = (response) =>
   (response.ok || response.type === "opaque") &&
   !/\bno-store\b/.test(response.headers.get("cache-control") ?? "");
 
-// The page is already drawn from the copy that was held, so it is the old one. Say so, and it
-// can offer to start again.
-const announce = async () => {
+// A page is already drawn from the copy that was held, so it is the old one. Say so to every
+// page, and each can decide what to do about it.
+const announce = async (message) => {
   const pages = await self.clients.matchAll();
-  pages.forEach((page) => page.postMessage({ onair: "renewed" }));
+  pages.forEach((page) => page.postMessage(message));
 };
 
 // Read the shell again, and say so when what came back is a different deploy from what was
@@ -96,7 +96,7 @@ const renew = async () => {
   try {
     const cache = await caches.open(SHELL);
     const held = await fingerprint(cache);
-    if ((await build()) !== held) await announce();
+    if ((await build()) !== held) await announce({ onair: "renewed" });
   } catch {
     /* no network: the pages keep the deploy they have */
   }
@@ -116,14 +116,27 @@ self.addEventListener("message", (event) => {
   event.waitUntil(renew());
 });
 
+// Hold an answer. When it replaces a copy that says something else, the pages are told once
+// the answer is held, so a page that asks again gets it.
+const hold = async (cache, request, response, replaced) => {
+  const [was, is] = replaced
+    ? await Promise.all([replaced.text(), response.clone().text()])
+    : [];
+  await cache.put(request, response);
+  if (was !== is) await announce({ onair: "fresher", url: request.url });
+};
+
 // Answer from what is held and ask for a newer copy at the same time. The page draws at once,
-// and the newer copy is what the next load is built from.
+// and it hears about a newer copy that differs from the one it drew.
 const freshen = (event, name) =>
   caches.open(name).then(async (cache) => {
     const held = await cache.match(event.request);
+    // The page reads the held copy, so the comparison reads a second one.
+    const replaced = held?.clone();
     const asked = fetch(event.request)
       .then((response) => {
-        if (usable(response)) cache.put(event.request, response.clone());
+        if (usable(response))
+          event.waitUntil(hold(cache, event.request, response.clone(), replaced));
         return response;
       })
       .catch(() => held);

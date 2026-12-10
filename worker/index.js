@@ -91,10 +91,13 @@ export default {
     const body = await response.text();
     const maxAge = route.maxAge ?? showMaxAge(body);
 
+    // The browser cache and the cache in front of this Worker both read this header. With
+    // `stale-while-revalidate`, each of them answers with its expired copy and asks for a new
+    // one afterwards, so a reader who comes once a day gets the air dates of an earlier day.
     return new Response(body, {
       headers: {
         "content-type": "application/json",
-        "cache-control": `public, max-age=${maxAge}, stale-while-revalidate=${DAY}`,
+        "cache-control": `public, max-age=${maxAge}`,
       },
     });
   },

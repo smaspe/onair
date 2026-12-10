@@ -86,6 +86,15 @@ export const isLevel = (show, row) => {
   return JSON.stringify(progressOf(show)) === JSON.stringify(progressOf(row));
 };
 
+// The shows of this browser that the library does not have as they are. `seen` is each row as
+// this browser last saw it, so a show that differs from its row was changed here, and the
+// change did not reach the library.
+//
+// A row with no show is not listed. A show that was removed here and a storage that lost its
+// shows give the same state, and the second must not remove the rows of the library.
+export const changed = (shows, seen) =>
+  Object.keys(shows).filter((id) => !isLevel(shows[id], seen[id]));
+
 // What a read of the library changes. `ids` are the shows of this browser, `seen` is each row
 // as this browser last saw it, and `busy` are the shows with a write waiting or on its way.
 //
