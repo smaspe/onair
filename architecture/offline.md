@@ -67,7 +67,7 @@ flowchart LR
   nav -->|"/api/sync"| net
 
   shell --> keep["Answer from the copy held"]
-  data --> swr["Answer from the copy held,<br/>fetch a newer one for next time"]
+  data --> swr["Answer from the copy held,<br/>fetch a newer one and tell the page"]
   art --> keep
 ```
 
@@ -89,6 +89,12 @@ build step to write one. It also means an unchanged file keeps its tag across a 
 why every file is asked about rather than one of them: a deploy that changes a single file is
 invisible to any other file's tag. Reading the shell again costs a conditional request per file,
 so the worker does it at most once a minute however often the pages ask.
+
+An answer about a show is drawn from the copy held, so the shelf appears at once and with no
+network. The worker asks the network at the same time. When the answer differs from the copy
+it held, the worker stores it and then messages every page with the address. A page reads the
+show of that address again, and this second read is answered from the new copy. So a load
+shows the air dates the network gave during that load, shortly after the shelf appears.
 
 A search is not cached. It is typed once and the answer is never wanted again.
 
@@ -178,6 +184,7 @@ sequenceDiagram
 
   Note over L: the page opens, the tab becomes visible, or the network returns
   L->>T: send every show in onair.waiting
+  L->>T: send every show that differs from the row last seen
   L->>T: read every row
   T-->>L: rows
   L->>L: take each row that is newer than the row last seen
@@ -187,6 +194,11 @@ sequenceDiagram
 The unsent changes go first, so the rows that come back already contain them. A show whose
 write fails again stays in the list, and the read leaves that show alone: its row is older
 than the change this browser made.
+
+A page that closes while a write is on its way adds nothing to the list: the write did not
+fail, it did not end. The change is in `onair.watched`, so the browser compares each show with
+its row in `onair.sync` and sends each show that differs. A removed show has nothing to
+compare, so a removal that did not end is not sent again.
 
 The last step is for a show that is on the shelf and not in the library. The browser that
 makes a sync code sends every show it has in the same way.

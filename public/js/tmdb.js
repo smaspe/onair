@@ -18,6 +18,11 @@ const get = async (path, params = {}) => {
   return response.json();
 };
 
+// The id of the show whose record an address is part of, or nothing. A record is made of the
+// answers for the show, for its seasons and for its posters.
+export const showOf = (address) =>
+  /^\/api\/tv\/(\d+)(\/season\/\d+|\/images)?$/.exec(new URL(address).pathname)?.[1];
+
 // A show the watcher does not track yet: a search hit, or something suggested.
 const showRow = (result, names) => ({
   id: result.id,
@@ -155,6 +160,9 @@ export const fetchRecord = async (id, existing) => {
   );
   if (next) wanted.add(next.season_number);
   if (!wanted.size) wanted.add(seasons[0]?.number || 1);
+  // A record that is read again keeps each season it has, so a season that the reader opened
+  // stays open.
+  for (const episode of existing?.episodes ?? []) wanted.add(episode.season);
   const episodes = (
     await Promise.all([...wanted].map((number) => episodesOf(id, number)))
   ).flat();

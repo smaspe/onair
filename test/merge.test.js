@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  changed,
   isLevel,
   merge,
   progressOf,
@@ -161,6 +162,25 @@ test("a removed show is level with the library when the library has no row for i
   assert.equal(isLevel(undefined, undefined), true);
   assert.equal(isLevel(undefined, row(7, 10, { deleted: true })), true);
   assert.equal(isLevel(undefined, row(7, 10)), false);
+});
+
+// A page can close while a write is on its way. The change is then in the storage of the
+// browser, and no list states that the library does not have it.
+test("a show that differs from the row this browser last saw is a show it changed", () => {
+  const shows = {
+    1: { id: 1, ...progress() },
+    2: { id: 2, ...progress({ watched: { 1: [1, 2, 3] } }) },
+    3: { id: 3, ...progress({ rating: 7 }) },
+    4: { id: 4, ...progress() },
+    5: { id: 5, ...progress() },
+  };
+  const seen = { 1: row(1, 10), 2: row(2, 10), 3: row(3, 10), 5: row(5, 10, { deleted: true }) };
+
+  assert.deepEqual(changed(shows, seen), ["2", "3", "4", "5"]);
+});
+
+test("a show that this browser does not have is not a show it changed", () => {
+  assert.deepEqual(changed({}, { 1: row(1, 10) }), []);
 });
 
 test("a read takes the rows that are newer than the rows this browser last saw", () => {

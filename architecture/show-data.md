@@ -81,8 +81,13 @@ The Worker decides how long each answer lives, through the `Cache-Control` it re
 
 - An **ended** show never changes. Days.
 - A **running** show has air dates that move. Hours.
-- `stale-while-revalidate` serves the stale copy and refreshes behind it, so a long TTL never
-  makes a user wait.
+- No `stale-while-revalidate`. The browser cache and the Cloudflare cache both read the
+  header, and each would answer with its expired copy and ask for a new one afterwards. A
+  reader who comes once a day would get the air dates of an earlier day from each of them. The
+  first request after the TTL waits for TMDB.
+
+The service worker is the one tier that answers with an old copy, and it tells the page when
+the network then gave another answer. [offline.md](offline.md) says how.
 
 TMDB's terms cap any cache at six months.
 

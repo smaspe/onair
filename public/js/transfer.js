@@ -29,7 +29,7 @@ export const transfer = () => ({
       const watched = readBackup(await file.text());
       this.note = "reading their episodes…";
       const added = await this.$store.library.absorb(watched);
-      this.note = `${added} shows added`;
+      this.note = `${added} ${added === 1 ? "show" : "shows"} added`;
     } catch (failure) {
       this.note = failure.message;
     }
