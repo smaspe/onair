@@ -106,8 +106,9 @@ npm run test
 
 The tests run on `node --test` and have no dependency. The Worker's routes are tested against
 the SQLite that Node contains, built from the file in `migrations/`. The Worker reads a time
-with `Temporal`, which Node has only with the flag `--harmony-temporal`, so the script passes
-that flag. The tests pass on Node 22.23.
+with `Temporal`, which Node 22 has only with the flag `--harmony-temporal`, so the script passes
+that flag. Node 26 has `Temporal` with no flag, and it accepts the flag. The tests pass on Node
+22.23 and on Node 26.13. `.nvmrc` states the Node version that a build at Cloudflare uses.
 
 ### The service worker while you work
 
