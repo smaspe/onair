@@ -158,7 +158,11 @@ const shelf = () => ({
     if (place.tab) {
       this.tab = place.tab;
       if (place.tab === "discover")
-        this.$store.recommended.load(this.$store.library.shows, this.title);
+        this.$store.recommended.load(
+          this.$store.library.shows,
+          this.title,
+          this.$store.library.ready,
+        );
       this.reveal();
       return;
     }

@@ -29,13 +29,15 @@ export const recommended = {
   },
 
   // Suggestions cost a request per show, so nothing is asked until the tab is opened. `title`
-  // gives the title the shelf shows.
-  async load(shows, title = titleOf) {
+  // gives the title the shelf shows. `named` settles when every show has its name: a show
+  // knows only its watch progress until then.
+  async load(shows, title = titleOf, named = Promise.resolve()) {
     if (this.loaded) return;
 
-    // Every show you have started votes, including the ones you think little of.
-    const watched = trackedShows(shows).filter((show) => episodesWatched(show));
-    if (!watched.length) {
+    // Every show you have started votes, including the ones you think little of. A show that
+    // gets its name is a new object, so the list is read again after `named`.
+    const watched = () => trackedShows(shows).filter((show) => episodesWatched(show));
+    if (!watched().length) {
       this.note =
         "Watch an episode of something first, then its suggestions land here.";
       return;
@@ -43,11 +45,12 @@ export const recommended = {
 
     this.loaded = true;
     this.note = "Reading what your shows suggest…";
+    await named;
 
     // Each show votes under the name the shelf calls it, because the card says which of your
     // shows put a suggestion there.
     const votes = await Promise.all(
-      watched.map(async (source) => ({
+      watched().map(async (source) => ({
         name: title(source),
         weight: weightOf(source),
         suggestions: await fetchRecommendations(source.id).catch(() => []),
