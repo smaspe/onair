@@ -23,8 +23,8 @@ That puts the page and its API on one origin. Three things follow:
 
 - **No CORS between them.** The client calls `/api/...`, a same-origin path.
 - **One deploy and one address.** The page and the proxy cannot drift apart.
-- **A static file does not run the Worker.** [Limits](#limits) says what that means for the
-  request limit.
+- **A static file does not run the Worker.** It does not count against the request limit:
+  [Limits](#limits).
 
 ## Which scripts run
 
@@ -80,8 +80,8 @@ The sync routes are in none of these tiers. A request for them has an `Authoriza
 and Workers Cache does not answer such a request from the cache. Every answer of the routes
 also says `no-store`, which the browser cache and the service worker obey.
 
-A hit saves the CPU time and the call to TMDB. [Limits](#limits) says whether it counts against
-the request limit.
+A hit saves the CPU time and the call to TMDB. It does not count against the request limit
+either: [Limits](#limits). The cache is what keeps the number of runs low.
 
 The Cloudflare cache is per data centre, so a show is fetched once per data centre per TTL,
 not once for the world. Tiered Cache removes that, but it needs a zone and a caching path
@@ -118,30 +118,84 @@ limit it stores no new line until 00:00 UTC.
 
 ## Limits
 
-The free plan gives 100,000 requests a day and 10ms of CPU per invocation. At the limit,
-Cloudflare answers with error 1027 or does not run the Worker, as the route is set.
+Cloudflare states the limits of the free plan on its pages. The tests in `limits/` measured
+what Cloudflare applied to this account on 2026-12-14, 2026-12-15 and 2026-12-17. The two
+differ in several places, and Cloudflare can change what it applies.
 
-The Cloudflare pages do not state what the free plan counts as a request when the cache is on.
-Two rules are possible:
+**Requests.** The free plan gives 100,000 requests a day. Cloudflare counts a request when the
+Worker runs. A static file and a cache hit do not count.
 
-- **Each request counts.** The Cloudflare page for the cache says that with the cache on, each
-  request is charged at the standard rate, and it lists a static file and a cache hit. That
-  page describes the charge of a paid plan.
-- **Each run of the Worker counts.** The request figure on the overview of the dashboard
-  counted this on 2026-11-16. The Worker ran 145 times for 1,590 requests, and the figure rose
-  by 148. For 19 cache hits it did not rise.
+On 2026-12-17 the tests sent 200,000 requests for a static file, then 200,000 requests that
+the cache answered, then 200,000 requests that each ran the Worker. The dashboard of the
+Worker showed 200,000 runs for the third group and not more than 25 for each of the two
+others. The billing page compares one figure with the limit, and after the three groups it
+showed 201,346 of 100,000.
 
-Under the first rule, an open of the page costs up to 24 requests before it asks for a show:
-the service worker reads each file of the shell again, at most once a minute. The limit is
-then about 4,000 opens a day. Under the second rule, a static file and a cache hit cost
-nothing, and a reader costs one run for each `/api` request that the browser cache and the
-Cloudflare cache both miss.
+So a reader costs one request of the limit for each `/api` request that the browser cache and
+the Cloudflare cache both miss, and an open of the page that the caches answer costs nothing.
+The sync routes always count: a browser with a sync code makes one request for each read of
+its library and one for each change, and no cache removes them.
 
-Under both rules the sync routes count: a browser with a sync code makes one request for each
-read of its library and one for each change, and no cache removes them.
+The Cloudflare page for the cache says that with the cache on, each request is charged at the
+standard rate, and it lists a static file and a cache hit. That page describes the charge of
+a paid plan.
 
-D1 on the free plan gives 5 million rows read and 100,000 rows written a day, and 500 MB for
-one database.
+The Cloudflare pages say that at the limit, Cloudflare answers with error 1027 or does not run
+the Worker, as the route is set. In the tests Cloudflare did not apply the limit. The Worker
+ran more than 120,000 times on each of the first two days, and 200,000 times in 7 minutes on
+the third. Cloudflare did not refuse any request on the three days. On the second day the
+100,000th run was at 00:35 UTC, so the limit had more than 23 hours to apply. On the third
+day the 200,000th run was at 15:55 UTC, and every request got its answer until 00:00 UTC. So
+the tests do not show what a request gets at the limit. They did not go above 202,000 runs in
+a day. About 1,500 requests a second from one machine did not get any refusal.
+
+**CPU.** The free plan gives 10 ms of CPU for one run of the Worker. Cloudflare does not apply
+that limit to each run. A lone run that used 1,168 ms passed, and Cloudflare stopped a run at
+about 1.9 s. 60 runs of about 100 ms, one every 15 seconds, all passed. The limit applies when
+long runs follow one another: after 16 to 32 runs of about 100 ms without a pause, Cloudflare
+stopped every run at 10 ms. It still did so 20 minutes later, and a deploy ended it. In that
+time a run under 10 ms passes. Cloudflare decides this for each instance of the Worker, and at
+least two instances answer the requests, so one request can pass while the next one is stopped.
+
+With the cache on, as ONAIR has it, the answer for a stopped run is a 503 with an empty body.
+With the cache off it is a 503 with the page of error 1102.
+
+A wait is not CPU time. A timer of 30 seconds cost 1 ms, 50 requests to another site cost 10
+to 18 ms, and a database query that took 193 ms cost 2 ms.
+
+The sync routes cost this much CPU:
+
+| Request | CPU |
+| --- | --- |
+| `GET /api/sync`, 1,000 shows, an answer of 168 KB | 4 to 6 ms |
+| `GET /api/sync`, 500 shows of 32 KB each, an answer of 16 MB | 125 ms |
+| `GET /api/sync`, 1,000 shows of 32 KB each, an answer of 32 MB | 254 ms |
+| `PUT /api/sync/<show>`, a body of 32 KB | 1 to 11 ms |
+
+1,000 shows and 32 KB for one show are the most that the routes accept. A read of such a
+library is a long run: it passes alone, and Cloudflare stops it when several follow one
+another.
+
+**Subrequests.** One run of the Worker can make 50 requests to other sites and 1,000 queries
+to the database. The two limits are separate: one run made 50 requests and 1,000 queries. The
+51st request and the 1,001st query throw an error in the Worker.
+
+**Database.** D1 on the free plan gives 5 million rows read and 100,000 rows written a day, and
+500 MB for one database. [user-data.md](user-data.md#limits) says what each route reads and
+writes.
+
+Cloudflare applies the read limit late. The first refusal came 1 h 50 min after the account
+passed 5 million rows on the first day of the tests, and 15 to 20 minutes after on the second.
+From then until 00:00 UTC, D1 answers a statement with the error `Your account has exceeded
+D1's free tier daily row read limit`, and the sync routes answer 500. In that time on the
+second day, `GET /api/sync` got a 500 on every request, for a library of one show. A route
+that does not use the database still answers.
+
+D1 did not refuse every statement. A `select count(*)` over a test table of 120,000 rows
+passed on every request of the second day, and the tests do not show why.
+
+The tests wrote 122,000 rows on the first day, and D1 did not refuse any write because of the
+write limit.
 
 ## Address
 

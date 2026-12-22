@@ -5,6 +5,8 @@ next episode airs.
 
 <https://github.com/smaspe/onair>
 
+![The Available tab: one poster per show, with the count of unseen episodes](screenshot-shelf.png)
+
 ## What it does
 
 One shelf of posters, and a tab for each state a tracked show can be in:
@@ -23,6 +25,21 @@ everyone made of each season, and the seasons themselves. Pressing an episode ma
 pressing it again clears it. Nothing else is touched: you can skip an episode, come back to it
 later, and watch a series in whatever order it reached you. When you mark one while earlier
 episodes are unmarked, the sheet offers to mark those too.
+
+![A show opened: progress, next air date, your rating, a score per season, and the episodes](screenshot-show.png)
+
+**Find a show** (⌘K) searches TMDB. A result opens the same sheet, with a button to track the
+show, and a show you already track says so in the list.
+
+![The search over the shelf](screenshot-search.png)
+
+**Discover** ranks a suggestion by the ratings you gave the shows that made it, then by what
+everyone else on TMDB thinks of it. A show you rate low counts against what it suggests.
+
+<p>
+  <img src="screenshot-discover.png" alt="The Discover tab" width="68%">
+  <img src="screenshot-mobile.png" alt="The shelf on a phone" width="28%">
+</p>
 
 A special is listed at the end of the season it aired after, and it counts as an episode left
 to watch: a show with an unwatched special stays in **Available**. The tally of a season shows
@@ -175,3 +192,26 @@ This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 Which specials of a show are significant comes from [TVmaze](https://www.tvmaze.com), under
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+The screenshots show made-up seasons, episodes, dates and ratings. The posters are from the open
+movies of the Blender Foundation and Blender Studio, and from the Pepper&Carrot animation of the
+Morevna Project, taken from Wikimedia Commons:
+
+- [Big Buck Bunny](https://commons.wikimedia.org/wiki/File:Peach_Bunny_Poster.jpg), CC BY 3.0, and
+  [the rodents](https://commons.wikimedia.org/wiki/File:Peach_poster_rodents.jpg), CC BY 2.5,
+  Blender Foundation
+- [Sintel](https://commons.wikimedia.org/wiki/File:Sintel_poster.jpg), CC BY 3.0, Blender Foundation
+- [Tears of Steel](https://commons.wikimedia.org/wiki/File:Tos-poster.png), CC BY 3.0, Blender Foundation
+- [Cosmos Laundromat](https://commons.wikimedia.org/wiki/File:Cosmos_Laundromat_Victor_Poster.jpg),
+  CC BY 3.0, Blender Foundation
+- [Elephants Dream](https://commons.wikimedia.org/wiki/File:ElephantsDreamPoster.jpg), CC BY 4.0,
+  Bassam Kurdali, Andy Goralczyk and the Blender Foundation
+- [Spring](https://commons.wikimedia.org/wiki/File:Spring2019AlphaPosterBlender.jpg), CC BY 4.0,
+  Blender Foundation
+- [Sprite Fright](https://commons.wikimedia.org/wiki/File:Sprite_Fright-movie_poster.jpg) and
+  [Charge](https://commons.wikimedia.org/wiki/File:Charge-movie_poster.jpg), CC BY 4.0, Blender Studio
+- [Coffee Run](https://commons.wikimedia.org/wiki/File:Coffee_Run-movie_poster.png) and
+  [The Daily Dweebs](https://commons.wikimedia.org/wiki/File:The_Daily_Dweebs-movie_poster.png),
+  CC BY 4.0, Hjalti Hjalmarsson
+- [Pepper&Carrot](https://commons.wikimedia.org/wiki/File:Morevna_Project_-_Pepper%26Carrot_(animated_comic)_-_Episode_6_-_The_Potion_Contest_-_Poster.png),
+  CC BY 4.0, Morevna Project and David Revoy
